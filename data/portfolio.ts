@@ -21,6 +21,15 @@ export interface LabLink {
   label: string;
 }
 
+export interface LabDeviceConfig {
+  nodeId: string;
+  name: string;
+  role: string;
+  address: string;
+  iosConfig: string;
+  showOutput: string;
+}
+
 export interface NetworkProject {
   id: string;
   code: string;
@@ -32,8 +41,7 @@ export interface NetworkProject {
   protocols: string[];
   nodes: LabNode[];
   links: LabLink[];
-  iosConfig: string;
-  showOutput: string;
+  devices: LabDeviceConfig[];
 }
 
 export interface SkillGroup {
@@ -215,31 +223,179 @@ export const PROJECTS: NetworkProject[] = [
       { from: "sw1", to: "pc2", label: "Fa0/5" },
       { from: "sw1", to: "pc3", label: "Fa0/9" },
     ],
-    iosConfig: `interface GigabitEthernet0/0.10
+    devices: [
+      {
+        nodeId: "r1",
+        name: "R1-GW",
+        role: "ROAS Gateway",
+        address: "10.10.10.1 / 20.1 / 30.1",
+        iosConfig: `hostname R1-GW
+!
+interface GigabitEthernet0/0
+ description Trunk_to_SW-CORE_Gi0/1
+ no ip address
+ no shutdown
+!
+interface GigabitEthernet0/0.10
  description Admin_VLAN_Gateway
  encapsulation dot1Q 10
  ip address 10.10.10.1 255.255.255.0
 !
+interface GigabitEthernet0/0.20
+ description Staff_VLAN_Gateway
+ encapsulation dot1Q 20
+ ip address 10.10.20.1 255.255.255.0
+!
+interface GigabitEthernet0/0.30
+ description Ops_VLAN_Gateway
+ encapsulation dot1Q 30
+ ip address 10.10.30.1 255.255.255.0`,
+        showOutput: `R1-GW# show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+GigabitEthernet0/0     unassigned      YES unset  up                    up
+GigabitEthernet0/0.10  10.10.10.1      YES manual up                    up
+GigabitEthernet0/0.20  10.10.20.1      YES manual up                    up
+GigabitEthernet0/0.30  10.10.30.1      YES manual up                    up
+
+R1-GW# show ip route connected
+C    10.10.10.0/24 is directly connected, GigabitEthernet0/0.10
+C    10.10.20.0/24 is directly connected, GigabitEthernet0/0.20
+C    10.10.30.0/24 is directly connected, GigabitEthernet0/0.30`,
+      },
+      {
+        nodeId: "sw1",
+        name: "SW-CORE",
+        role: "802.1Q Core Switch",
+        address: "VLANs 10, 20, 30",
+        iosConfig: `hostname SW-CORE
+!
+vlan 10
+ name ADMIN
+vlan 20
+ name STAFF
+vlan 30
+ name OPS
+vlan 99
+ name NATIVE_UNUSED
+!
+interface GigabitEthernet0/1
+ description Uplink_to_R1-GW_Gi0/0
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30
+!
 interface FastEthernet0/1
+ description Admin_Host_Access
  switchport mode access
  switchport access vlan 10
  switchport port-security
  switchport port-security maximum 2
  switchport port-security mac-address sticky
+ switchport port-security violation restrict
+!
+interface FastEthernet0/5
+ description Staff_Host_Access
+ switchport mode access
+ switchport access vlan 20
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict
+!
+interface FastEthernet0/9
+ description Ops_Host_Access
+ switchport mode access
+ switchport access vlan 30
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
  switchport port-security violation restrict`,
-    showOutput: `SW-CORE# show interfaces trunk
+        showOutput: `SW-CORE# show interfaces trunk
 Port        Mode         Encapsulation  Status        Native vlan
 Gi0/1       on           802.1q         trunking      99
 
 Port        Vlans allowed on trunk
 Gi0/1       10,20,30
 
-SW-CORE# show port-security interface Fa0/1
-Port Security              : Enabled
-Port Status                : Secure-up
-Violation Mode             : Restrict
-Maximum MAC Addresses      : 2
-Sticky MAC Addresses       : 1`,
+SW-CORE# show vlan brief
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+10   ADMIN                            active    Fa0/1
+20   STAFF                            active    Fa0/5
+30   OPS                              active    Fa0/9
+99   NATIVE_UNUSED                    active
+
+SW-CORE# show port-security
+Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action
+Fa0/1                    2            1                  0         Restrict
+Fa0/5                    2            1                  0         Restrict
+Fa0/9                    2            1                  0         Restrict`,
+      },
+      {
+        nodeId: "pc1",
+        name: "Admin (PC1)",
+        role: "VLAN 10 Endpoint",
+        address: "10.10.10.10/24",
+        iosConfig: `Host: PC1-ADMIN (Connected to SW-CORE Fa0/1)
+VLAN Assignment : VLAN 10 (ADMIN)
+IPv4 Address    : 10.10.10.10
+Subnet Mask     : 255.255.255.0
+Default Gateway : 10.10.10.1 (R1-GW Gi0/0.10)
+MAC Binding     : Sticky learned on Fa0/1`,
+        showOutput: `PC1-ADMIN> ipconfig
+IPv4 Address................: 10.10.10.10
+Subnet Mask.................: 255.255.255.0
+Default Gateway.............: 10.10.10.1
+
+PC1-ADMIN> ping 10.10.20.10 -n 2
+Reply from 10.10.20.10: bytes=32 time<1ms TTL=127
+Reply from 10.10.20.10: bytes=32 time<1ms TTL=127
+Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
+      },
+      {
+        nodeId: "pc2",
+        name: "Staff (PC2)",
+        role: "VLAN 20 Endpoint",
+        address: "10.10.20.10/24",
+        iosConfig: `Host: PC2-STAFF (Connected to SW-CORE Fa0/5)
+VLAN Assignment : VLAN 20 (STAFF)
+IPv4 Address    : 10.10.20.10
+Subnet Mask     : 255.255.255.0
+Default Gateway : 10.10.20.1 (R1-GW Gi0/0.20)
+MAC Binding     : Sticky learned on Fa0/5`,
+        showOutput: `PC2-STAFF> ipconfig
+IPv4 Address................: 10.10.20.10
+Subnet Mask.................: 255.255.255.0
+Default Gateway.............: 10.10.20.1
+
+PC2-STAFF> tracert 10.10.30.10
+  1    <1 ms    <1 ms    10.10.20.1
+  2     1 ms     1 ms    10.10.30.10
+Trace complete.`,
+      },
+      {
+        nodeId: "pc3",
+        name: "Ops (PC3)",
+        role: "VLAN 30 Endpoint",
+        address: "10.10.30.10/24",
+        iosConfig: `Host: PC3-OPS (Connected to SW-CORE Fa0/9)
+VLAN Assignment : VLAN 30 (OPS)
+IPv4 Address    : 10.10.30.10
+Subnet Mask     : 255.255.255.0
+Default Gateway : 10.10.30.1 (R1-GW Gi0/0.30)
+MAC Binding     : Sticky learned on Fa0/9`,
+        showOutput: `PC3-OPS> ipconfig
+IPv4 Address................: 10.10.30.10
+Subnet Mask.................: 255.255.255.0
+Default Gateway.............: 10.10.30.1
+
+PC3-OPS> ping 10.10.10.10 -n 2
+Reply from 10.10.10.10: bytes=32 time<1ms TTL=127
+Reply from 10.10.10.10: bytes=32 time<1ms TTL=127
+Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
+      },
+    ],
   },
   {
     id: "dynamic-routing",
@@ -268,23 +424,196 @@ Sticky MAC Addresses       : 1`,
       { from: "r0", to: "r3", label: "EIGRP 100" },
       { from: "r3", to: "r2", label: "Backup" },
     ],
-    iosConfig: `router ospf 1
- router-id 2.2.2.2
+    devices: [
+      {
+        nodeId: "r0",
+        name: "R1-CORE",
+        role: "OSPF Area 0 DR / EIGRP Core",
+        address: "1.1.1.1/32",
+        iosConfig: `hostname R1-CORE
+!
+interface Loopback0
+ ip address 1.1.1.1 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Link_to_R2-ABR_Area0
+ ip address 10.0.12.1 255.255.255.252
+ ip ospf priority 100
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description Link_to_R4-EIGRP_AS100
+ ip address 172.16.10.1 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description Core_LAN_10.10.1.0/24
+ ip address 10.10.1.1 255.255.255.0
+ no shutdown
+!
+router ospf 1
+ router-id 1.1.1.1
  passive-interface GigabitEthernet0/2
+ network 1.1.1.1 0.0.0.0 area 0
  network 10.0.12.0 0.0.0.3 area 0
- network 10.0.23.0 0.0.0.3 area 10
+ network 10.10.1.0 0.0.0.255 area 0
 !
 router eigrp 100
- network 172.16.10.0 0.0.0.255
+ eigrp router-id 1.1.1.1
+ passive-interface GigabitEthernet0/2
+ network 172.16.10.0 0.0.0.3
+ network 10.10.1.0 0.0.0.255
  no auto-summary`,
-    showOutput: `R2-ABR# show ip ospf neighbor
+        showOutput: `R1-CORE# show ip ospf neighbor
 Neighbor ID   Pri   State           Dead Time   Address      Interface
-1.1.1.1         1   FULL/DR         00:00:34    10.0.12.1    Gi0/0
-3.3.3.3         1   FULL/BDR        00:00:36    10.0.23.2    Gi0/1
+2.2.2.2         1   FULL/BDR        00:00:33    10.0.12.2    GigabitEthernet0/0
+
+R1-CORE# show ip eigrp neighbors
+EIGRP-IPv4 Neighbors for AS(100)
+H   Address                 Interface       Hold Uptime   SRTT   RTO  Q  Seq
+0   172.16.10.2             Gi0/1             12 00:18:40   14   100  0   18
+
+R1-CORE# show ip route ospf
+O IA  10.20.1.0/24 [110/3] via 10.0.12.2, 00:14:19, GigabitEthernet0/0`,
+      },
+      {
+        nodeId: "r1",
+        name: "R2-ABR",
+        role: "Area 0 / Area 10 ABR",
+        address: "2.2.2.2/32",
+        iosConfig: `hostname R2-ABR
+!
+interface Loopback0
+ ip address 2.2.2.2 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Link_to_R1-CORE_Area0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description Link_to_R3-EDGE_Area10
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description ABR_Management_LAN
+ ip address 10.0.2.1 255.255.255.0
+ no shutdown
+!
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface GigabitEthernet0/2
+ network 2.2.2.2 0.0.0.0 area 0
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.0.23.0 0.0.0.3 area 10`,
+        showOutput: `R2-ABR# show ip ospf neighbor
+Neighbor ID   Pri   State           Dead Time   Address      Interface
+1.1.1.1       100   FULL/DR         00:00:34    10.0.12.1    GigabitEthernet0/0
+3.3.3.3         1   FULL/BDR        00:00:36    10.0.23.2    GigabitEthernet0/1
 
 R2-ABR# show ip route ospf
 O     10.10.1.0/24 [110/2] via 10.0.12.1, 00:14:21, GigabitEthernet0/0
-O IA  10.20.1.0/24 [110/2] via 10.0.23.2, 00:12:08, GigabitEthernet0/1`,
+O     10.20.1.0/24 [110/2] via 10.0.23.2, 00:12:08, GigabitEthernet0/1`,
+      },
+      {
+        nodeId: "r2",
+        name: "R3-EDGE",
+        role: "OSPF Area 10 / Backup Edge",
+        address: "3.3.3.3/32",
+        iosConfig: `hostname R3-EDGE
+!
+interface Loopback0
+ ip address 3.3.3.3 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Link_to_R2-ABR_Area10
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description Backup_Link_to_R4-EIGRP
+ ip address 172.16.20.2 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description Branch_LAN_10.20.1.0/24
+ ip address 10.20.1.1 255.255.255.0
+ no shutdown
+!
+router ospf 1
+ router-id 3.3.3.3
+ passive-interface GigabitEthernet0/2
+ network 3.3.3.3 0.0.0.0 area 10
+ network 10.0.23.0 0.0.0.3 area 10
+ network 10.20.1.0 0.0.0.255 area 10
+!
+router eigrp 100
+ eigrp router-id 3.3.3.3
+ passive-interface GigabitEthernet0/2
+ network 172.16.20.0 0.0.0.3
+ no auto-summary`,
+        showOutput: `R3-EDGE# show ip ospf neighbor
+Neighbor ID   Pri   State           Dead Time   Address      Interface
+2.2.2.2         1   FULL/DR         00:00:35    10.0.23.1    GigabitEthernet0/0
+
+R3-EDGE# show ip route ospf
+O IA  10.10.1.0/24 [110/3] via 10.0.23.1, 00:12:04, GigabitEthernet0/0
+O IA  1.1.1.1/32   [110/3] via 10.0.23.1, 00:12:04, GigabitEthernet0/0
+
+R3-EDGE# ping 10.10.1.1 source 10.20.1.1
+Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 10.10.1.1, timeout is 2 seconds:
+!!!!!
+Success rate is 100 percent (5/5), round-trip min/avg/max = 1/2/4 ms`,
+      },
+      {
+        nodeId: "r3",
+        name: "R4-EIGRP",
+        role: "EIGRP AS 100 Transit Router",
+        address: "4.4.4.4/32",
+        iosConfig: `hostname R4-EIGRP
+!
+interface Loopback0
+ ip address 4.4.4.4 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description Link_to_R1-CORE_AS100
+ ip address 172.16.10.2 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description Backup_Link_to_R3-EDGE
+ ip address 172.16.20.1 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description EIGRP_Stub_LAN
+ ip address 172.16.40.1 255.255.255.0
+ no shutdown
+!
+router eigrp 100
+ eigrp router-id 4.4.4.4
+ passive-interface GigabitEthernet0/2
+ network 4.4.4.4 0.0.0.0
+ network 172.16.10.0 0.0.0.3
+ network 172.16.20.0 0.0.0.3
+ network 172.16.40.0 0.0.0.255
+ no auto-summary`,
+        showOutput: `R4-EIGRP# show ip eigrp neighbors
+EIGRP-IPv4 Neighbors for AS(100)
+H   Address                 Interface       Hold Uptime   SRTT   RTO  Q  Seq
+1   172.16.20.2             Gi0/1             13 00:15:11   12   100  0   12
+0   172.16.10.1             Gi0/0             11 00:18:40   14   100  0   19
+
+R4-EIGRP# show ip eigrp topology 10.10.1.0/24
+P 10.10.1.0/24, 1 successors, FD is 3072
+        via 172.16.10.1 (3072/2816), GigabitEthernet0/0
+
+R4-EIGRP# show ip route eigrp
+D     10.10.1.0/24 [90/3072] via 172.16.10.1, 00:18:36, GigabitEthernet0/0`,
+      },
+    ],
   },
   {
     id: "redundancy-hsrp",
@@ -313,17 +642,43 @@ O IA  10.20.1.0/24 [110/2] via 10.0.23.2, 00:12:08, GigabitEthernet0/1`,
       { from: "d2", to: "vip", label: "Standby" },
       { from: "vip", to: "acc", label: "2x1G Trunk" },
     ],
-    iosConfig: `interface Vlan10
+    devices: [
+      {
+        nodeId: "d1",
+        name: "DIST-1",
+        role: "Primary Distribution / HSRP Active",
+        address: "192.168.10.2/24 (Pri 120)",
+        iosConfig: `hostname DIST-1
+!
+vlan 10
+ name CAMPUS_DATA
+!
+interface range GigabitEthernet0/1 - 2
+ description LACP_Peer_Link_to_DIST-2
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ channel-group 1 mode active
+!
+interface Port-channel1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+!
+interface GigabitEthernet0/3
+ description Uplink_to_ACC-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+!
+interface Vlan10
+ description HSRP_Active_SVI
  ip address 192.168.10.2 255.255.255.0
  standby version 2
  standby 10 ip 192.168.10.1
  standby 10 priority 120
  standby 10 preempt
-!
-interface range GigabitEthernet0/1 - 2
- channel-group 1 mode active
- switchport mode trunk`,
-    showOutput: `DIST-1# show standby brief
+ no shutdown`,
+        showOutput: `DIST-1# show standby brief
 Interface   Grp  Pri P State   Active          Standby         Virtual IP
 Vl10        10   120 P Active  local           192.168.10.3    192.168.10.1
 
@@ -331,5 +686,117 @@ DIST-1# show etherchannel summary
 Group  Port-channel  Protocol    Ports
 ------+-------------+-----------+---------------------------------------
 1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)`,
+      },
+      {
+        nodeId: "d2",
+        name: "DIST-2",
+        role: "Secondary Distribution / HSRP Standby",
+        address: "192.168.10.3/24 (Pri 100)",
+        iosConfig: `hostname DIST-2
+!
+vlan 10
+ name CAMPUS_DATA
+!
+interface range GigabitEthernet0/1 - 2
+ description LACP_Peer_Link_to_DIST-1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ channel-group 1 mode active
+!
+interface Port-channel1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+!
+interface GigabitEthernet0/3
+ description Uplink_to_ACC-SW1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+!
+interface Vlan10
+ description HSRP_Standby_SVI
+ ip address 192.168.10.3 255.255.255.0
+ standby version 2
+ standby 10 ip 192.168.10.1
+ standby 10 priority 100
+ standby 10 preempt
+ no shutdown`,
+        showOutput: `DIST-2# show standby brief
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Vl10        10   100 P Standby 192.168.10.2    local           192.168.10.1
+
+DIST-2# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+---------------------------------------
+1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)`,
+      },
+      {
+        nodeId: "vip",
+        name: "VIP Gateway (HSRP Grp 10)",
+        role: "Virtual First-Hop Gateway",
+        address: "192.168.10.1 (vMAC 0000.0c9f.f00a)",
+        iosConfig: `! Virtual Gateway Parameters (Shared between DIST-1 & DIST-2)
+HSRP Version      : HSRPv2 (Multicast 224.0.0.102)
+Group Number      : 10
+Virtual IPv4      : 192.168.10.1/24
+Virtual MAC       : 0000.0c9f.f00a
+Active Gateway    : DIST-1 (192.168.10.2, Priority 120, Preempt)
+Standby Gateway   : DIST-2 (192.168.10.3, Priority 100, Preempt)`,
+        showOutput: `DIST-1# show standby Vlan10
+Vlan10 - Group 10 (version 2)
+  State is Active
+    4 state changes, last state change 00:24:11
+  Virtual IP address is 192.168.10.1
+  Active virtual MAC address is 0000.0c9f.f00a
+    Local virtual MAC address is 0000.0c9f.f00a (v2 default)
+  Hello time 3 sec, hold time 10 sec
+  Preemption enabled
+  Active router is local
+  Standby router is 192.168.10.3, priority 100 (expires in 8.421 sec)
+  Priority 120 (configured 120)`,
+      },
+      {
+        nodeId: "acc",
+        name: "ACC-SW1",
+        role: "Access Layer Switch",
+        address: "LACP Port-Ch 1 + VLAN 10",
+        iosConfig: `hostname ACC-SW1
+!
+vlan 10
+ name CAMPUS_DATA
+!
+spanning-tree mode rapid-pvst
+!
+interface range GigabitEthernet0/1 - 2
+ description Redundant_Trunk_Bundle_to_Distribution
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+ channel-group 1 mode active
+!
+interface Port-channel1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10
+!
+interface FastEthernet0/1
+ description End_User_Access_Port
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast`,
+        showOutput: `ACC-SW1# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+---------------------------------------
+1      Po1(SU)         LACP      Gi0/1(P)    Gi0/2(P)
+
+ACC-SW1# show interfaces trunk
+Port        Mode         Encapsulation  Status        Native vlan
+Po1         on           802.1q         trunking      1
+
+ACC-SW1# show arp | include 192.168.10.1
+Internet  192.168.10.1            0   0000.0c9f.f00a  ARPA   Vlan10`,
+      },
+    ],
   },
 ];
