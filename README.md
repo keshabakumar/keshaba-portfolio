@@ -1,0 +1,49 @@
+# Keshaba Kumar Maharana — Network Infrastructure & Security Portfolio
+
+Clean, responsive Next.js App Router portfolio tailored for **Keshaba Kumar Maharana** (B.Tech ECE 2026), aligned strictly with his Fresher Networking Resume.
+
+## Highlights
+
+- **Interactive Cisco IOS Lab Inspector:** Inspect topology schematics, running IOS configurations, and `show` verification outputs across 3 practical labs (Campus VLAN Segmentation & ROAS, Multi-Area OSPF & EIGRP, and HSRP & LACP EtherChannel).
+- **Training & Certification Track:** Reflects current training status (`CCNA (200-301) — Trained`, `CCNP (R&S & Advanced Routing) — Trained`, `Firewalls, SD-WAN & Network Automation — Pursuing`).
+- **Internship & Competencies:** Details the 3-month Network Security Engineer Internship at Ollasoftware (Victor Chasex Pvt. Ltd.) alongside protocol competencies and education (`CGPA: 7.8 / 10`).
+- **Direct Resume Download:** Serves the official fresher resume PDF at `/Keshaba_Kumar_Maharana_Resume.pdf`.
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Quality Checks
+
+```bash
+npm run lint
+npm run build
+```
+
+## Push Codebase to GitHub
+
+1. Create a new empty repository on GitHub (for example, `keshaba-network-portfolio`).
+2. Inside the `keshaba-portfolio` directory, link your remote and push `main`:
+
+```bash
+git remote add origin https://github.com/<your-github-username>/keshaba-network-portfolio.git
+git push -u origin main
+```
+
+## Deploy to Vercel
+
+### Option A: GitHub Integration (Recommended)
+1. Push this directory to your GitHub repository.
+2. Open [vercel.com/new](https://vercel.com/new), import your GitHub repository, keep the default Next.js framework preset, and click **Deploy**.
+
+### Option B: Vercel CLI
+```bash
+npx vercel
+# After verifying preview:
+npx vercel --prod
+```
