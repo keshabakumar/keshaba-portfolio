@@ -26,7 +26,7 @@ export function ContactActions() {
   }
 
   return (
-    <div className="grid gap-3.5 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
       <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 transition-colors hover:border-[var(--border-strong)]">
         <a
           href={`mailto:${PROFILE.email}`}
@@ -93,7 +93,7 @@ export function ContactActions() {
         href={PROFILE.linkedin}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 transition-colors hover:border-[var(--accent-violet)]/60"
+        className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 transition-colors hover:border-[var(--accent-violet)]/60 md:col-span-2 lg:col-span-1"
       >
         <div className="flex min-w-0 items-center gap-3">
           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] font-mono text-[13px] font-bold text-[var(--accent-periwinkle)]">

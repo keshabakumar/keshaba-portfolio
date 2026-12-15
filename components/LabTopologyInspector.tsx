@@ -42,14 +42,14 @@ export function LabTopologyInspector() {
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--lab-bg)] text-[var(--lab-text)] shadow-[0_24px_60px_-20px_rgba(7,5,28,0.85)]">
       {/* Top Window Chrome + Lab Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--lab-muted)]">
-          <Network className="h-4 w-4 text-[var(--accent-sky)]" strokeWidth={1.75} />
-          <span className="font-mono text-white">
+      <div className="flex flex-col gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-[var(--lab-muted)]">
+          <Network className="h-4 w-4 shrink-0 text-[var(--accent-sky)]" strokeWidth={1.75} />
+          <span className="truncate font-mono text-white">
             cisco-ios-lab-inspector
           </span>
-          <span className="hidden text-[#625b9a] sm:inline">/</span>
-          <span className="hidden font-mono text-[11px] text-[var(--accent-gold)] sm:inline">
+          <span className="text-[#625b9a]">/</span>
+          <span className="shrink-0 font-mono text-[11px] text-[var(--accent-gold)]">
             {project.code}
           </span>
         </div>
@@ -57,7 +57,7 @@ export function LabTopologyInspector() {
         <div
           role="tablist"
           aria-label="Select network lab topology"
-          className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1"
+          className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1 sm:inline-flex sm:w-auto"
         >
           {PROJECTS.map((item) => {
             const isSelected = item.id === project.id;
@@ -73,7 +73,7 @@ export function LabTopologyInspector() {
                   setSelectedProjectId(item.id);
                   setCopied(false);
                 }}
-                className={`cursor-pointer rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ${
+                className={`cursor-pointer truncate rounded-md px-2 py-1.5 text-center text-[11px] font-semibold transition-colors sm:px-3 sm:py-1 sm:text-[12px] ${
                   isSelected
                     ? "bg-[var(--accent-violet)] text-white shadow-[0_2px_10px_rgba(115,100,247,0.45)]"
                     : "text-[var(--lab-muted)] hover:text-white"
@@ -94,7 +94,7 @@ export function LabTopologyInspector() {
         className="grid grid-cols-1 lg:grid-cols-12"
       >
         {/* Interactive Topology Schematic */}
-        <div className="border-b border-[var(--lab-border)] bg-[#0f0c29] p-4 sm:p-5 lg:col-span-6 lg:border-r lg:border-b-0">
+        <div className="min-w-0 border-b border-[var(--lab-border)] bg-[#0f0c29] p-3.5 sm:p-5 lg:col-span-6 lg:border-r lg:border-b-0">
           <div className="mb-3 flex flex-col gap-0.5 text-[12px] text-[var(--lab-muted)] sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <span className="font-display font-semibold text-white">
               {project.title}
@@ -107,7 +107,7 @@ export function LabTopologyInspector() {
           <div className="relative overflow-hidden rounded-xl border border-[var(--lab-border)] bg-[#09071c]">
             <svg
               viewBox="0 0 420 245"
-              className="h-[235px] w-full select-none"
+              className="aspect-[420/245] w-full select-none"
               role="img"
               aria-label={`Network topology schematic for ${project.title}`}
             >
@@ -136,6 +136,10 @@ export function LabTopologyInspector() {
                 if (!source || !target) return null;
                 const midX = (source.x + target.x) / 2;
                 const midY = (source.y + target.y) / 2;
+                const badgeWidth = Math.max(
+                  58,
+                  Math.round(link.label.length * 6.2 + 14)
+                );
 
                 return (
                   <g key={`${link.from}-${link.to}`}>
@@ -148,9 +152,9 @@ export function LabTopologyInspector() {
                       strokeWidth="1.6"
                     />
                     <rect
-                      x={midX - 38}
+                      x={midX - badgeWidth / 2}
                       y={midY - 9}
-                      width="76"
+                      width={badgeWidth}
                       height="17"
                       rx="4"
                       fill="#120f30"
@@ -231,10 +235,10 @@ export function LabTopologyInspector() {
         </div>
 
         {/* CLI Inspector Column */}
-        <div className="flex flex-col lg:col-span-6">
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-4 py-2.5">
+        <div className="flex min-w-0 flex-col lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-2.5 sm:px-5">
             <div className="flex items-center gap-1.5">
-              <Terminal className="h-3.5 w-3.5 text-[var(--accent-sky)]" strokeWidth={1.75} />
+              <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--accent-sky)]" strokeWidth={1.75} />
               <button
                 type="button"
                 aria-pressed={consoleTab === "verify"}
@@ -242,7 +246,7 @@ export function LabTopologyInspector() {
                   setConsoleTab("verify");
                   setCopied(false);
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors sm:text-[12px] ${
                   consoleTab === "verify"
                     ? "bg-[var(--accent-violet)] text-white"
                     : "text-[var(--lab-muted)] hover:text-white"
@@ -257,7 +261,7 @@ export function LabTopologyInspector() {
                   setConsoleTab("config");
                   setCopied(false);
                 }}
-                className={`cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors sm:text-[12px] ${
                   consoleTab === "config"
                     ? "bg-[var(--accent-violet)] text-white"
                     : "text-[var(--lab-muted)] hover:text-white"
@@ -287,7 +291,7 @@ export function LabTopologyInspector() {
           </div>
 
           {/* Monospace CLI Output */}
-          <pre className="tabular-nums flex-1 overflow-x-auto bg-[var(--lab-bg)] p-4 font-mono text-[12px] leading-[1.65] text-[#e6e4ff]">
+          <pre className="tabular-nums min-w-0 flex-1 overflow-x-auto bg-[var(--lab-bg)] p-3.5 font-mono text-[11px] leading-[1.6] text-[#e6e4ff] sm:p-5 sm:text-[12px] sm:leading-[1.65]">
             <code>{activeSnippet}</code>
           </pre>
           <span className="sr-only" aria-live="polite">

@@ -3,18 +3,18 @@ import Link from "next/link";
 export function IsometricHeroScene() {
   return (
     <div
-      className="relative mx-auto w-full max-w-[580px] select-none"
+      className="relative mx-auto w-full max-w-[460px] sm:max-w-[520px] lg:max-w-none select-none"
       aria-label="Isometric illustration of enterprise network topology, Cisco IOS modules, and security controls"
     >
       {/* Ambient glow behind the isometric stack */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-6 rounded-full bg-[radial-gradient(circle_at_58%_50%,rgba(56,189,248,0.22),rgba(115,100,247,0.18)_45%,transparent_72%)] blur-2xl"
+        className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(circle_at_54%_50%,rgba(56,189,248,0.22),rgba(115,100,247,0.18)_45%,transparent_72%)] blur-2xl"
       />
 
       <svg
-        viewBox="0 0 600 470"
-        className="relative z-10 h-auto w-full overflow-visible drop-shadow-[0_28px_48px_rgba(6,4,24,0.62)]"
+        viewBox="12 46 534 422"
+        className="relative z-10 h-auto w-full drop-shadow-[0_28px_48px_rgba(6,4,24,0.62)]"
         role="img"
         aria-label="Isometric network engineering dashboard graphic"
       >
