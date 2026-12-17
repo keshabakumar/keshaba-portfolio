@@ -628,7 +628,7 @@ export function LabTopologyInspector({
 
         {/* CLI Inspector Column */}
         <div className="flex min-w-0 flex-col lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-2.5 sm:px-5">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-2.5 sm:px-5">
             <div className="flex items-center gap-2">
               <Terminal
                 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-sky)]"
@@ -719,7 +719,7 @@ export function LabTopologyInspector({
           </div>
 
           {/* Expected vs. Verified Takeaway Bar */}
-          <div className="border-b border-[var(--lab-border)] bg-[#110e2d] px-3.5 py-2.5 sm:px-5">
+          <div className="shrink-0 border-b border-[var(--lab-border)] bg-[#110e2d] px-3.5 py-2.5 sm:px-5">
             <div className="flex items-start gap-2 text-[12px] leading-[1.5] text-[var(--text-secondary)]">
               <CheckCircle2
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400"
@@ -730,7 +730,8 @@ export function LabTopologyInspector({
           </div>
 
           {/* Single-Device View OR Collapsible Accordion for "All" */}
-          <div className="max-h-[410px] min-w-0 flex-1 divide-y divide-[var(--lab-border)] overflow-y-auto bg-[var(--lab-bg)] lg:h-[410px]">
+          <div className="relative flex-1 bg-[var(--lab-bg)] lg:min-h-[340px]">
+            <div className="lab-terminal-scroll max-h-[420px] min-w-0 divide-y divide-[var(--lab-border)] overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none">
             {activeDevices.map((device) => {
               const snippet =
                 consoleTab === "verify" ? device.showOutput : device.iosConfig;
@@ -784,13 +785,14 @@ export function LabTopologyInspector({
                   )}
 
                   {isExpanded ? (
-                    <pre className="tabular-nums min-w-0 overflow-x-auto p-3.5 font-mono text-[11px] leading-[1.6] text-[#e6e4ff] sm:px-5 sm:py-3.5 sm:text-[12px] sm:leading-[1.65]">
+                    <pre className="lab-terminal-scroll tabular-nums min-w-0 overflow-x-auto p-3.5 font-mono text-[11px] leading-[1.6] text-[#e6e4ff] sm:px-5 sm:py-3.5 sm:text-[12px] sm:leading-[1.65]">
                       <code>{snippet}</code>
                     </pre>
                   ) : null}
                 </div>
               );
             })}
+            </div>
           </div>
           <span className="sr-only" aria-live="polite">
             {copied ? "CLI snippet copied to clipboard" : ""}
