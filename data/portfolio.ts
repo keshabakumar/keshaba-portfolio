@@ -38,8 +38,15 @@ export interface NetworkProject {
   title: string;
   shortTitle: string;
   stack: string;
+  simulationScope: string;
+  featured?: boolean;
+  defaultDeviceId?: string;
+  /** Optional GitHub repository / subfolder URL for .pkt, GNS3 projects, and lab READMEs */
+  labRepoUrl?: string;
   summary: string;
   highlights: string[];
+  troubleshootingTest: string;
+  verificationTakeaway: string;
   protocols: string[];
   viewBoxWidth?: number;
   viewBoxHeight?: number;
@@ -205,7 +212,9 @@ export const PROJECTS: NetworkProject[] = [
     code: "LAB-01",
     title: "Enterprise Campus Network: Switching, OSPF & FortiGate",
     shortTitle: "Full Edge Lab",
-    stack: "GNS3 • Cisco IOS • FortiOS",
+    stack: "GNS3 Lab • Cisco IOS + FortiOS",
+    simulationScope: "Simulated in GNS3 (Foundational FortiOS NSE 4 lab scope)",
+    defaultDeviceId: "fgt",
     diagramImage: "/enterprise-campus-topology.png",
     summary:
       "Built a top-down enterprise campus topology from the ISP WAN perimeter down to segmented end-user VLANs, combining Layer 2 switching, OSPF Area 0 routing, and foundational FortiGate edge policies.",
@@ -215,6 +224,10 @@ export const PROJECTS: NetworkProject[] = [
       "Implemented FortiGate edge zones (WAN, LAN, DMZ) with basic LAN-to-WAN Source NAT (PAT) and isolated DMZ web access.",
       "Applied Extended ACLs to isolate Guest traffic from Admin and verified end-to-end reachability via OSPF and FortiOS session tables.",
     ],
+    troubleshootingTest:
+      "Validated Guest-to-Admin Extended ACL drops on R1-CORE and confirmed Staff outbound SNAT translations in FGT-EDGE session tables while blocking DMZ-to-LAN initiation.",
+    verificationTakeaway:
+      "Expected vs. Verified: Default route 0.0.0.0/0 injects cleanly via OSPF Area 0 from FGT-EDGE to R1-CORE so Staff/Admin reach WAN via SNAT while Guest VLAN 30 hits ACL deny rules before exiting.",
     protocols: ["802.1Q & Port-Sec", "Inter-VLAN", "OSPF Area 0", "FortiGate NAT/Zones"],
     viewBoxHeight: 560,
     nodes: [
@@ -549,7 +562,10 @@ Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
     code: "LAB-02",
     title: "Multi-Area Dynamic Routing Deployment (OSPF & EIGRP)",
     shortTitle: "OSPF & EIGRP",
-    stack: "Cisco IOS • GNS3 / Packet Tracer",
+    stack: "Cisco IOS • GNS3 & Packet Tracer",
+    simulationScope: "Simulated multi-router lab built in GNS3 and Cisco Packet Tracer",
+    defaultDeviceId: "r1",
+    diagramImage: "/ospf-eigrp-dynamic-routing-topology.png",
     summary:
       "Configured and verified multi-area OSPF (Area 0 backbone and Area 10 stub branch) alongside EIGRP topologies to establish loop-free dynamic path calculation and predictable failover.",
     highlights: [
@@ -558,6 +574,10 @@ Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
       "Built parallel EIGRP autonomous system lab testing feasible successor failover and metric calculation.",
       "Validated convergence and path determinism via Ping, Traceroute, and IOS neighbor/route inspection commands.",
     ],
+    troubleshootingTest:
+      "Tested link-down simulation on Area 0 transit Gi0/0 to inspect OSPF SPF recalculation and verified EIGRP Feasible Successor immediate convergence in topology tables.",
+    verificationTakeaway:
+      "Expected vs. Verified: R2-ABR advertises Type-3 inter-area routes (O IA) cleanly between Area 0 and Area 10 with FULL/DR-BDR neighbor states, while passive LAN ports avoid unnecessary Hello traffic.",
     protocols: ["Multi-Area OSPF", "EIGRP", "DR/BDR", "SPF Convergence"],
     viewBoxHeight: 305,
     nodes: [
@@ -768,7 +788,10 @@ D     10.10.1.0/24 [90/3072] via 172.16.10.1, 00:18:36, GigabitEthernet0/0`,
     code: "LAB-03",
     title: "Network Redundancy & Link Aggregation (HSRP & EtherChannel)",
     shortTitle: "HSRP & LACP",
-    stack: "Cisco IOS • GNS3 / Packet Tracer",
+    stack: "Cisco IOS • GNS3 & Packet Tracer",
+    simulationScope: "Simulated campus HA lab built in GNS3 and Cisco Packet Tracer",
+    defaultDeviceId: "d1",
+    diagramImage: "/hsrp-etherchannel-redundancy-topology.png",
     summary:
       "Built high-availability campus core uplinks combining LACP EtherChannel bundling with HSRP first-hop gateway redundancy to maintain sub-second uplink tolerance and deterministic active gateway selection.",
     highlights: [
@@ -777,6 +800,10 @@ D     10.10.1.0/24 [90/3072] via 172.16.10.1, 00:18:36, GigabitEthernet0/0`,
       "Eliminated single points of failure across distribution-to-access links without STP blocking available bandwidth.",
       "Tested simulated link and primary-router failure to validate standby takeover and continuous ICMP reachability.",
     ],
+    troubleshootingTest:
+      "Shut down DIST-1 SVI Vlan10 and individual LACP member Gi0/1 to verify sub-second Port-Channel resilience (Po1 stays SU) and seamless HSRP Standby takeover.",
+    verificationTakeaway:
+      "Expected vs. Verified: Hosts resolve VIP 192.168.10.1 to HSRPv2 virtual MAC 0000.0c9f.f00a, keeping ARP caches valid when DIST-2 takes Active ownership or one bundled uplink fails.",
     protocols: ["HSRP", "LACP (802.3ad)", "Preemption", "High Availability"],
     viewBoxHeight: 332,
     nodes: [
@@ -953,7 +980,10 @@ Internet  192.168.10.1            0   0000.0c9f.f00a  ARPA   Vlan10`,
     code: "LAB-04",
     title: "Dual-ISP BGP Edge, HA Firewalls & Core Redundancy",
     shortTitle: "Dual-ISP HA",
-    stack: "Cisco IOS • FortiOS HA",
+    stack: "GNS3 Lab • Cisco IOS + FortiOS HA",
+    simulationScope: "Simulated GNS3 topology (Foundational FortiOS HA & edge BGP lab exposure)",
+    featured: true,
+    defaultDeviceId: "fgt1",
     diagramImage: "/dual-isp-ha-edge-topology.png",
     summary:
       "Multi-homed enterprise perimeter linking dual ISPs via eBGP/iBGP, an Active/Passive FortiGate HA firewall pair, and VRRP/LACP core switches for zero single point of failure.",
@@ -963,6 +993,10 @@ Internet  192.168.10.1            0   0000.0c9f.f00a  ARPA   Vlan10`,
       "Engineered dual Layer-3 core switches with LACP Port-Channel 1 trunks and VRRP first-hop redundancy (Pri 120 vs 100).",
       "Connected Server Farm (VLAN 50), Finance (VLAN 10), and HR (VLAN 20) endpoints with dual-homed server resilience.",
     ],
+    troubleshootingTest:
+      "Simulated ISP-1 eBGP peer drop on EDGE-R1 and verified iBGP convergence failing over outbound traffic to ISP-2 (LP 100) alongside FortiGate FGCP HA heartbeat state checks.",
+    verificationTakeaway:
+      "Expected vs. Verified: EDGE-R1 prefers ISP-1 (LocalPref 200 > 100), FGT-PRI holds Active HA ownership while syncing sessions to FGT-SEC, and CORE-SW1 stays VRRP Master.",
     protocols: ["eBGP / iBGP", "FortiGate HA", "VRRP & LACP", "Core Redundancy"],
     viewBoxWidth: 600,
     viewBoxHeight: 560,
@@ -1194,7 +1228,9 @@ Reply from 10.10.0.10: bytes=32 time<1ms TTL=127`,
     code: "LAB-05",
     title: "HQ-to-Branch Hybrid WAN & Site-to-Site IPsec VPN",
     shortTitle: "HQ–Branch VPN",
-    stack: "FortiOS IKEv2 • Cisco IOS",
+    stack: "GNS3 Lab • FortiOS IKEv2 + Cisco IOS",
+    simulationScope: "Simulated GNS3 multi-site lab (Foundational FortiOS IPsec VPN & NAT exposure)",
+    defaultDeviceId: "fq_hq",
     diagramImage: "/hq-branch-ipsec-vpn-topology.png",
     summary:
       "Multi-site enterprise architecture linking Headquarters and a remote Branch Office over an encrypted IKEv2 Route-Based IPsec VPN while maintaining direct local WAN breakout for Branch Internet traffic.",
@@ -1204,6 +1240,10 @@ Reply from 10.10.0.10: bytes=32 time<1ms TTL=127`,
       "Segmented HQ ERP/Admin VLANs behind HQ-CORE (OSPF) and Branch User/Warehouse POS VLANs behind BR-SW1.",
       "Enabled direct Branch WAN NAT breakout while permitting only Branch User VLAN 30 to reach HQ ERP Server over VPN.",
     ],
+    troubleshootingTest:
+      "Tested Phase 1/Phase 2 tunnel bring-up with diagnose vpn tunnel list and confirmed Warehouse POS VLAN 40 pings to HQ ERP timeout per selective VPN policy while Branch PC VLAN 30 succeeds.",
+    verificationTakeaway:
+      "Expected vs. Verified: IKEv2 SA establishes AES-256/SHA-256 selectors across tun-br1 <-> tun-hq, letting Branch VLAN 30 reach HQ ERP 10.10.10.10 while isolating POS VLAN 40.",
     protocols: ["IPsec IKEv2", "Site-to-Site VTI", "OSPF + VLANs", "Branch NAT"],
     viewBoxWidth: 600,
     viewBoxHeight: 550,
@@ -1386,7 +1426,10 @@ Request timed out. (VPN Policy Restricted to VLAN 30)`,
     code: "LAB-06",
     title: "Three-Tier Enterprise Campus & Multi-Server DMZ",
     shortTitle: "3-Tier + DMZ",
-    stack: "Cisco IOS • FortiOS",
+    stack: "GNS3 Lab • Cisco IOS + FortiOS",
+    simulationScope: "Simulated GNS3 collapsed-core lab (Foundational FortiOS multi-zone exposure)",
+    featured: true,
+    defaultDeviceId: "d1",
     diagramImage: "/three-tier-campus-dmz-topology.png",
     summary:
       "Full 12-device collapsed-core 3-tier enterprise campus combining perimeter FortiOS zones, a dedicated multi-server DMZ switch, redundant Distribution L3 switches (HSRP + LACP + RSTP), and dual building access switches.",
@@ -1396,6 +1439,10 @@ Request timed out. (VPN Policy Restricted to VLAN 30)`,
       "Isolated Web (172.16.10.10) and DNS/Mail Relay (172.16.10.20) inside a dedicated DMZ switch segment off FortiGate port3.",
       "Enforced Switch Port Security and BPDU Guard at access ports alongside dedicated VLAN 99 out-of-band NMS management.",
     ],
+    troubleshootingTest:
+      "Verified DIST-SW1 holds deterministic Rapid-PVST Root Bridge ownership via priority tuning and confirmed DMZ DNS relay attempts toward internal VLAN 10 fail per firewall zone isolation.",
+    verificationTakeaway:
+      "Expected vs. Verified: Rapid-PVST aligns Root Bridge with HSRP Active DIST-SW1 (preventing suboptimal Layer-2 paths), while FortiGate isolates DMZ-to-LAN traffic.",
     protocols: ["3-Tier Campus", "LACP + HSRP", "RSTP Root", "Multi-Server DMZ"],
     viewBoxWidth: 600,
     viewBoxHeight: 560,
@@ -1577,7 +1624,10 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
     code: "LAB-07",
     title: "Hybrid Cloud: On-Premises Data Center to AWS VPC VPN",
     shortTitle: "AWS Cloud VPN",
-    stack: "FortiOS BGP/IPsec • AWS VPC",
+    stack: "Lab Simulation • FortiOS BGP/IPsec + AWS VPC",
+    simulationScope: "Simulated hybrid-cloud design (Foundational FortiOS BGP/IPsec + AWS VGW architecture)",
+    featured: true,
+    defaultDeviceId: "fgt",
     diagramImage: "/hybrid-cloud-aws-vpn-topology.png",
     summary:
       "Hybrid cloud connectivity extending an on-premises enterprise network (10.10.0.0/16) into an AWS VPC (172.31.0.0/16) over redundant Site-to-Site IPsec VPN and eBGP route propagation.",
@@ -1587,6 +1637,10 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
       "Segmented AWS VPC workloads into Private Subnet (172.31.10.0/24 EC2 App) and Public Subnet (172.31.1.0/24 ALB).",
       "Verified cross-cloud traffic reachability and Security Group isolation between on-premises DB and EC2 private instances.",
     ],
+    troubleshootingTest:
+      "Inspected eBGP neighbor prefix receipt between AS 65010 (FGT-ONPREM) and AS 64512 (AWS VGW) and verified propagated 10.10.0.0/16 routes in rtb-private.",
+    verificationTakeaway:
+      "Expected vs. Verified: Once IKEv2 tunnel vpn-aws comes up, eBGP exchanges 172.31.0.0/16 and 10.10.0.0/16 automatically so DC-CORE-L3 forwards EC2 traffic straight into the tunnel.",
     protocols: ["AWS VGW", "Site-to-Site IPsec", "eBGP AS 64512", "Hybrid Cloud"],
     viewBoxWidth: 600,
     viewBoxHeight: 550,
@@ -1702,7 +1756,9 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
     code: "LAB-08",
     title: "Secure Campus Access: 802.1X AAA, L2 Security & NMS",
     shortTitle: "AAA / 802.1X",
-    stack: "Cisco IOS • RADIUS / TACACS+",
+    stack: "GNS3 Lab • Cisco IOS + RADIUS / TACACS+",
+    simulationScope: "Simulated GNS3 access-security lab (IOS AAA / L2 Security + foundational FortiOS Syslog)",
+    defaultDeviceId: "acc",
     diagramImage: "/campus-aaa-nac-security-topology.png",
     summary:
       "Campus access-layer hardening lab integrating IEEE 802.1X / MAB network access control (RADIUS), TACACS+ CLI authorization, DHCP Snooping + DAI, and centralized Syslog/SNMP logging.",
@@ -1712,6 +1768,10 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
       "Deployed DHCP Snooping, Dynamic ARP Inspection (DAI), and Switch Port Security to stop spoofing and rogue DHCP servers.",
       "Forwarded interface traps and security violation alerts via Syslog (UDP 514) and SNMP to the dedicated NMS host.",
     ],
+    troubleshootingTest:
+      "Verified Guest PC failing 802.1X falls into Quarantine VLAN 90 with corporate access blocked, while Corp Laptop triggers RADIUS Access-Accept and emits %DOT1X-5-SUCCESS Syslog logs.",
+    verificationTakeaway:
+      "Expected vs. Verified: Trust boundaries on uplink Gi0/1 protect DHCP/ARP binding tables while ACC-SW1 assigns dynamic VLANs per AAA response and logs events to 10.99.0.20.",
     protocols: ["802.1X / RADIUS", "TACACS+", "DHCP Snooping & DAI", "Syslog / SNMP"],
     viewBoxWidth: 600,
     viewBoxHeight: 550,
@@ -1826,7 +1886,9 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
     code: "LAB-09",
     title: "Multi-Branch Hub-and-Spoke WAN & Central Hub Firewall",
     shortTitle: "Hub & Spoke",
-    stack: "Cisco IOS BGP/Overlay • FortiOS",
+    stack: "GNS3 Lab • Cisco IOS BGP + FortiOS Hub",
+    simulationScope: "Simulated GNS3 multi-branch WAN lab (Foundational FortiOS central firewall inspection)",
+    defaultDeviceId: "hq_fw",
     diagramImage: "/multi-branch-hub-spoke-topology.png",
     summary:
       "Multi-branch enterprise WAN connecting Headquarters Hub (AS 65000) and two remote branch offices (Sales AS 65100 & Ops AS 65200) through an MPLS/WAN core with centralized hub firewall inspection.",
@@ -1836,6 +1898,10 @@ UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
       "Configured dedicated branch switching (BR-A-SW VLAN 30, BR-B-SW VLAN 40) with Switch Port Security and local DHCP.",
       "Verified spoke overlays, BGP prefix advertisements, and end-to-end reachability to HQ Central ERP.",
     ],
+    troubleshootingTest:
+      "Verified spoke-to-spoke traceroutes from Branch-A (10.20.10.10) to Branch-B (10.30.10.10) transit HQ hub hop 10.10.0.2 and match FGT-HQ-HUB session policy IDs.",
+    verificationTakeaway:
+      "Expected vs. Verified: Both Branch spokes peer strictly with HQ AS 65000 over WAN Core rather than full-mesh, forcing inter-branch flows through centralized hub firewall inspection.",
     protocols: ["Hub-and-Spoke WAN", "Central Hub NGFW", "eBGP Spokes", "Multi-Branch"],
     viewBoxWidth: 600,
     viewBoxHeight: 550,

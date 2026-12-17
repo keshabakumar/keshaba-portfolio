@@ -7,6 +7,8 @@ Clean, responsive Next.js App Router portfolio tailored for **Keshaba Kumar Maha
 - **Interactive Network Lab Inspector:** Inspect topology schematics, running Cisco IOS / FortiOS configurations, and verification outputs across 9 real-world enterprise architectures (Full Edge Switching + OSPF + FortiGate, Multi-Area OSPF & EIGRP, HSRP & LACP EtherChannel, Dual-ISP BGP + HA Firewalls, HQ–Branch Site-to-Site IPsec VPN, 3-Tier Collapsed-Core Campus + DMZ, Hybrid Cloud On-Premises to AWS VPC VPN, Campus AAA/802.1X Security & NMS, and Multi-Branch Hub-and-Spoke WAN).
 - **Standalone Topology Diagrams (PNG Icons + Exact Interface IDs):**
   - [enterprise-campus-topology.png](./public/enterprise-campus-topology.png)
+  - [ospf-eigrp-dynamic-routing-topology.png](./public/ospf-eigrp-dynamic-routing-topology.png)
+  - [hsrp-etherchannel-redundancy-topology.png](./public/hsrp-etherchannel-redundancy-topology.png)
   - [dual-isp-ha-edge-topology.png](./public/dual-isp-ha-edge-topology.png)
   - [hq-branch-ipsec-vpn-topology.png](./public/hq-branch-ipsec-vpn-topology.png)
   - [three-tier-campus-dmz-topology.png](./public/three-tier-campus-dmz-topology.png)

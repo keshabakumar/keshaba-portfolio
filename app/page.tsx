@@ -3,22 +3,19 @@ import {
   Briefcase,
   Cpu,
   Download,
-  ExternalLink,
   GraduationCap,
   MapPin,
-  Network,
   ShieldCheck,
 } from "lucide-react";
 import { ContactActions } from "@/components/ContactActions";
 import { IsometricHeroScene } from "@/components/IsometricHeroScene";
-import { LabTopologyInspector } from "@/components/LabTopologyInspector";
+import { LabsSection } from "@/components/LabsSection";
 import { Navbar } from "@/components/Navbar";
 import {
   CERTIFICATIONS,
   EDUCATION,
   INTERNSHIP,
   PROFILE,
-  PROJECTS,
   SKILL_GROUPS,
 } from "@/data/portfolio";
 
@@ -176,96 +173,7 @@ export default function Home() {
         </section>
 
         {/* LAB PROJECTS & INTERACTIVE CISCO INSPECTOR */}
-        <section
-          id="labs"
-          className="scroll-mt-24 mx-auto w-full max-w-[1240px] px-4 sm:px-6 md:scroll-mt-20 lg:px-8"
-        >
-          <div className="mb-5 sm:mb-6">
-            <h2 className="flex items-center gap-2.5 font-display text-[20px] font-bold tracking-[-0.02em] text-white sm:text-[22px]">
-              <Network
-                className="h-5 w-5 shrink-0 text-[var(--accent-sky)]"
-                strokeWidth={1.75}
-              />
-              <span>Technical Networking Projects &amp; Lab Inspector</span>
-            </h2>
-            <p className="mt-1 text-[13.5px] text-[var(--text-secondary)] sm:text-[14px]">
-              Practical switching, dynamic routing, and high-availability labs
-              configured and validated in Cisco Packet Tracer and GNS3.
-            </p>
-          </div>
-
-          {/* Interactive Cisco Topology & CLI Console */}
-          <div className="mb-6 sm:mb-7">
-            <LabTopologyInspector />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {PROJECTS.map((project) => (
-              <article
-                key={project.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--accent-violet)]/60 sm:p-6"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                    <span className="font-mono font-semibold text-[var(--accent-gold)]">
-                      {project.code}
-                    </span>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)] sm:text-[12px]">
-                      {project.stack}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-2.5 font-display text-[16.5px] font-bold leading-[1.35] text-white sm:text-[17px]">
-                    {project.title}
-                  </h3>
-
-                  <p className="mt-2.5 text-[13.5px] leading-[1.6] text-[var(--text-secondary)] sm:text-[14px]">
-                    {project.summary}
-                  </p>
-
-                  <ul className="mt-4 space-y-2 border-t border-[var(--border-subtle)] pt-4">
-                    {project.highlights.map((bullet) => (
-                      <li
-                        key={bullet}
-                        className="flex items-start gap-2.5 text-[13px] leading-[1.55] text-[var(--text-secondary)]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-sky)]"
-                        />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5 space-y-3 pt-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.protocols.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] font-medium text-[#d8d4ff]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                  {project.diagramImage ? (
-                    <a
-                      href={project.diagramImage}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--accent-sky)] transition-colors hover:text-white"
-                    >
-                      <span>View High-Res Topology PNG</span>
-                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </a>
-                  ) : null}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+        <LabsSection />
 
         {/* INTERNSHIP EXPERIENCE */}
         <section
