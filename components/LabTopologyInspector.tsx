@@ -6,8 +6,31 @@ import { PROJECTS, type LabNode } from "@/data/portfolio";
 
 type ConsoleTab = "verify" | "config";
 
+const NODE_ICONS: Record<LabNode["kind"], string> = {
+  isp: "/icons/isp.png",
+  firewall: "/icons/firewall.png",
+  router: "/icons/router.png",
+  switch: "/icons/switch.png",
+  server: "/icons/server.png",
+  host: "/icons/pc.png",
+};
+
 function getNodeById(nodes: LabNode[], id: string): LabNode | undefined {
   return nodes.find((node) => node.id === id);
+}
+
+function getBoxExitDistance(dx: number, dy: number, goingRightOrDown: boolean): number {
+  const halfW = 44;
+  const halfH = goingRightOrDown
+    ? dy >= 0
+      ? 31
+      : 24
+    : dy <= 0
+      ? 31
+      : 24;
+  const tx = Math.abs(dx) > 1e-3 ? halfW / Math.abs(dx) : Number.POSITIVE_INFINITY;
+  const ty = Math.abs(dy) > 1e-3 ? halfH / Math.abs(dy) : Number.POSITIVE_INFINITY;
+  return Math.min(tx, ty);
 }
 
 export function LabTopologyInspector() {
@@ -130,8 +153,8 @@ export function LabTopologyInspector() {
 
             <div className="relative overflow-hidden rounded-xl border border-[var(--lab-border)] bg-[#09071c]">
               <svg
-                viewBox={`0 0 420 ${project.viewBoxHeight ?? 245}`}
-                style={{ aspectRatio: `420 / ${project.viewBoxHeight ?? 245}` }}
+                viewBox={`0 0 480 ${project.viewBoxHeight ?? 305}`}
+                style={{ aspectRatio: `480 / ${project.viewBoxHeight ?? 305}` }}
                 className="w-full select-none"
                 role="img"
                 aria-label={`Interactive network topology schematic for ${project.title}. Click any device to filter its configuration and output.`}
@@ -153,22 +176,85 @@ export function LabTopologyInspector() {
                   </pattern>
                 </defs>
                 <rect
-                  width="420"
-                  height={project.viewBoxHeight ?? 245}
+                  width="480"
+                  height={project.viewBoxHeight ?? 305}
                   fill="url(#lab-grid)"
                 />
 
-                {/* Topology Links */}
+                {/* Topology Links + Source/Destination Interface IDs */}
                 {project.links.map((link) => {
                   const source = getNodeById(project.nodes, link.from);
                   const target = getNodeById(project.nodes, link.to);
                   if (!source || !target) return null;
-                  const midX = (source.x + target.x) / 2;
-                  const midY = (source.y + target.y) / 2;
-                  const badgeWidth = Math.max(
-                    58,
-                    Math.round(link.label.length * 6.2 + 14)
-                  );
+
+                  const dx = target.x - source.x;
+                  const dy = target.y - source.y;
+                  const len = Math.hypot(dx, dy) || 1;
+                  const ux = dx / len;
+                  const uy = dy / len;
+
+                  const startOff = getBoxExitDistance(ux, uy, true);
+                  const endOff = getBoxExitDistance(ux, uy, false);
+
+                  const sx = source.x + ux * startOff;
+                  const sy = source.y + uy * startOff;
+                  const ex = target.x - ux * endOff;
+                  const ey = target.y - uy * endOff;
+                  const visibleLen = Math.max(0, Math.hypot(ex - sx, ey - sy));
+
+                  const pt = (ratio: number) => ({
+                    x: sx + (ex - sx) * ratio,
+                    y: sy + (ey - sy) * ratio,
+                  });
+
+                  const pFrom = pt(0.2);
+                  const pMid = pt(0.5);
+                  const pTo = pt(0.8);
+                  const isHorizontal = Math.abs(dx) > Math.abs(dy);
+                  const showCenterTag =
+                    Boolean(link.label) &&
+                    (isHorizontal ? visibleLen >= 150 : visibleLen >= 72);
+
+                  const renderPill = (
+                    text: string,
+                    x: number,
+                    y: number,
+                    tone: "if" | "mid"
+                  ) => {
+                    const width = Math.max(
+                      32,
+                      Math.round(text.length * 5.4 + 10)
+                    );
+                    return (
+                      <g>
+                        <rect
+                          x={x - width / 2}
+                          y={y - 7}
+                          width={width}
+                          height="14"
+                          rx="3.5"
+                          fill={tone === "mid" ? "#09071c" : "#120f30"}
+                          stroke={
+                            tone === "mid"
+                              ? "rgba(56,189,248,0.38)"
+                              : "rgba(165,180,252,0.32)"
+                          }
+                          strokeWidth="0.8"
+                        />
+                        <text
+                          x={x}
+                          y={y + 2.3}
+                          textAnchor="middle"
+                          fill={tone === "mid" ? "#7dd3fc" : "#e2e8f0"}
+                          fontSize="7.6"
+                          fontWeight={tone === "mid" ? "600" : "700"}
+                          fontFamily="var(--font-geist-mono), monospace"
+                        >
+                          {text}
+                        </text>
+                      </g>
+                    );
+                  };
 
                   return (
                     <g key={`${link.from}-${link.to}`}>
@@ -178,33 +264,22 @@ export function LabTopologyInspector() {
                         x2={target.x}
                         y2={target.y}
                         stroke="#4b4299"
-                        strokeWidth="1.6"
+                        strokeWidth="1.75"
                       />
-                      <rect
-                        x={midX - badgeWidth / 2}
-                        y={midY - 9}
-                        width={badgeWidth}
-                        height="17"
-                        rx="4"
-                        fill="#120f30"
-                        stroke="rgba(165,180,252,0.28)"
-                        strokeWidth="0.8"
-                      />
-                      <text
-                        x={midX}
-                        y={midY + 2.5}
-                        textAnchor="middle"
-                        fill="#c4bfe6"
-                        fontSize="8.5"
-                        fontFamily="var(--font-geist-mono), monospace"
-                      >
-                        {link.label}
-                      </text>
+                      {link.fromIf && visibleLen >= 34
+                        ? renderPill(link.fromIf, pFrom.x, pFrom.y, "if")
+                        : null}
+                      {showCenterTag
+                        ? renderPill(link.label, pMid.x, pMid.y, "mid")
+                        : null}
+                      {link.toIf && visibleLen >= 42
+                        ? renderPill(link.toIf, pTo.x, pTo.y, "if")
+                        : null}
                     </g>
                   );
                 })}
 
-                {/* Clickable Topology Nodes */}
+                {/* Clickable PNG-Icon Topology Nodes */}
                 {project.nodes.map((node) => {
                   const strokeColor =
                     node.kind === "firewall"
@@ -237,54 +312,53 @@ export function LabTopologyInspector() {
                     >
                       {isNodeSelected ? (
                         <rect
-                          x="-50"
+                          x="-46"
                           y="-26"
-                          width="100"
-                          height="52"
-                          rx="10"
-                          fill="none"
+                          width="92"
+                          height="59"
+                          rx="9"
+                          fill="rgba(36, 29, 94, 0.35)"
                           stroke={strokeColor}
-                          strokeOpacity="0.45"
-                          strokeWidth="2"
+                          strokeWidth="1.8"
                         />
                       ) : null}
+
+                      <image
+                        href={NODE_ICONS[node.kind]}
+                        x="-16"
+                        y="-24"
+                        width="32"
+                        height="32"
+                      />
+
                       <rect
-                        x="-46"
-                        y="-22"
-                        width="92"
-                        height="44"
-                        rx="8"
-                        fill={isNodeSelected ? "#241d5e" : "#171340"}
+                        x="-44"
+                        y="10"
+                        width="88"
+                        height="21"
+                        rx="4.5"
+                        fill={isNodeSelected ? "#241d5e" : "rgba(15, 12, 41, 0.94)"}
                         stroke={strokeColor}
-                        strokeWidth={isNodeSelected ? "2" : "1.35"}
+                        strokeOpacity={isNodeSelected ? "0.95" : "0.5"}
+                        strokeWidth={isNodeSelected ? "1.35" : "1"}
                       />
                       <text
                         x="0"
-                        y="-4"
+                        y="19.5"
                         textAnchor="middle"
                         fill="#ffffff"
-                        fontSize="10.5"
-                        fontWeight="600"
+                        fontSize="8.8"
+                        fontWeight="700"
                         fontFamily="var(--font-geist-mono), monospace"
                       >
                         {node.label}
                       </text>
                       <text
                         x="0"
-                        y="9"
-                        textAnchor="middle"
-                        fill="#c4bfe6"
-                        fontSize="8.5"
-                        fontFamily="var(--font-open-sans), sans-serif"
-                      >
-                        {node.role}
-                      </text>
-                      <text
-                        x="0"
-                        y="19"
+                        y="28.5"
                         textAnchor="middle"
                         fill={strokeColor}
-                        fontSize="7.8"
+                        fontSize="7.2"
                         fontFamily="var(--font-geist-mono), monospace"
                       >
                         {node.subnet}

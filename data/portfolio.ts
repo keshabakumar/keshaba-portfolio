@@ -12,13 +12,15 @@ export interface LabNode {
   subnet: string;
   x: number;
   y: number;
-  kind: "isp" | "firewall" | "router" | "switch" | "host";
+  kind: "isp" | "firewall" | "router" | "switch" | "server" | "host";
 }
 
 export interface LabLink {
   from: string;
   to: string;
   label: string;
+  fromIf?: string;
+  toIf?: string;
 }
 
 export interface LabDeviceConfig {
@@ -211,25 +213,25 @@ export const PROJECTS: NetworkProject[] = [
       "Applied Extended ACLs to isolate Guest traffic from Admin and verified end-to-end reachability via OSPF and FortiOS session tables.",
     ],
     protocols: ["802.1Q & Port-Sec", "Inter-VLAN", "OSPF Area 0", "FortiGate NAT/Zones"],
-    viewBoxHeight: 360,
+    viewBoxHeight: 560,
     nodes: [
-      { id: "isp", label: "ISP-WAN", role: "WAN Transit", subnet: "203.0.113.1/30", x: 195, y: 32, kind: "isp" },
-      { id: "fgt", label: "FGT-EDGE", role: "FortiGate NGFW", subnet: "WAN / LAN / DMZ", x: 195, y: 106, kind: "firewall" },
-      { id: "dmz", label: "DMZ-WEB", role: "DMZ Server", subnet: "172.16.10.10", x: 355, y: 106, kind: "host" },
-      { id: "r1", label: "R1-CORE", role: "Inter-VLAN + OSPF", subnet: "10.10.10.1", x: 195, y: 180, kind: "router" },
-      { id: "sw1", label: "SW-ACC1", role: "802.1Q + Port-Sec", subnet: "VLAN 10/20/30", x: 195, y: 254, kind: "switch" },
-      { id: "pc1", label: "Admin", role: "VLAN 10", subnet: "192.168.10.10", x: 70, y: 328, kind: "host" },
-      { id: "pc2", label: "Staff", role: "VLAN 20", subnet: "192.168.20.10", x: 195, y: 328, kind: "host" },
-      { id: "pc3", label: "Guest", role: "VLAN 30", subnet: "192.168.30.10", x: 320, y: 328, kind: "host" },
+      { id: "isp", label: "ISP-WAN", role: "WAN Transit", subnet: "203.0.113.1/30", x: 200, y: 38, kind: "isp" },
+      { id: "fgt", label: "FGT-EDGE", role: "FortiGate NGFW", subnet: "WAN / LAN / DMZ", x: 200, y: 166, kind: "firewall" },
+      { id: "dmz", label: "DMZ-WEB", role: "DMZ Server", subnet: "172.16.10.10", x: 405, y: 166, kind: "server" },
+      { id: "r1", label: "R1-CORE", role: "Inter-VLAN + OSPF", subnet: "10.10.10.1", x: 200, y: 294, kind: "router" },
+      { id: "sw1", label: "SW-ACC1", role: "802.1Q + Port-Sec", subnet: "VLAN 10/20/30", x: 200, y: 422, kind: "switch" },
+      { id: "pc1", label: "Admin", role: "VLAN 10", subnet: "192.168.10.10", x: 75, y: 522, kind: "host" },
+      { id: "pc2", label: "Staff", role: "VLAN 20", subnet: "192.168.20.10", x: 200, y: 522, kind: "host" },
+      { id: "pc3", label: "Guest", role: "VLAN 30", subnet: "192.168.30.10", x: 325, y: 522, kind: "host" },
     ],
     links: [
-      { from: "isp", to: "fgt", label: "port1 WAN" },
-      { from: "fgt", to: "dmz", label: "port3" },
-      { from: "fgt", to: "r1", label: "OSPF Area 0" },
-      { from: "r1", to: "sw1", label: "Gi0/1 Trunk" },
-      { from: "sw1", to: "pc1", label: "Fa0/1" },
-      { from: "sw1", to: "pc2", label: "Fa0/5" },
-      { from: "sw1", to: "pc3", label: "Fa0/9" },
+      { from: "isp", to: "fgt", label: "WAN .113.0/30", fromIf: "Gi0/0", toIf: "port1" },
+      { from: "fgt", to: "dmz", label: "DMZ .10.0/24", fromIf: "port3", toIf: "eth0" },
+      { from: "fgt", to: "r1", label: "OSPF Area 0", fromIf: "port2", toIf: "Gi0/1" },
+      { from: "r1", to: "sw1", label: "802.1Q Trunk", fromIf: "Gi0/0.x", toIf: "Gi0/1" },
+      { from: "sw1", to: "pc1", label: "VLAN 10", fromIf: "Fa0/1", toIf: "eth0" },
+      { from: "sw1", to: "pc2", label: "VLAN 20", fromIf: "Fa0/5", toIf: "eth0" },
+      { from: "sw1", to: "pc3", label: "VLAN 30", fromIf: "Fa0/9", toIf: "eth0" },
     ],
     devices: [
       {
@@ -554,17 +556,18 @@ Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
       "Validated convergence and path determinism via Ping, Traceroute, and IOS neighbor/route inspection commands.",
     ],
     protocols: ["Multi-Area OSPF", "EIGRP", "DR/BDR", "SPF Convergence"],
+    viewBoxHeight: 305,
     nodes: [
-      { id: "r0", label: "R1-CORE", role: "Area 0 DR", subnet: "1.1.1.1/32", x: 110, y: 55, kind: "router" },
-      { id: "r1", label: "R2-ABR", role: "Area 0 / 10", subnet: "2.2.2.2/32", x: 310, y: 55, kind: "router" },
-      { id: "r2", label: "R3-EDGE", role: "Area 10", subnet: "3.3.3.3/32", x: 310, y: 185, kind: "router" },
-      { id: "r3", label: "R4-EIGRP", role: "AS 100", subnet: "4.4.4.4/32", x: 110, y: 185, kind: "router" },
+      { id: "r0", label: "R1-CORE", role: "Area 0 DR", subnet: "1.1.1.1/32", x: 115, y: 60, kind: "router" },
+      { id: "r1", label: "R2-ABR", role: "Area 0 / 10", subnet: "2.2.2.2/32", x: 365, y: 60, kind: "router" },
+      { id: "r2", label: "R3-EDGE", role: "Area 10", subnet: "3.3.3.3/32", x: 365, y: 238, kind: "router" },
+      { id: "r3", label: "R4-EIGRP", role: "AS 100", subnet: "4.4.4.4/32", x: 115, y: 238, kind: "router" },
     ],
     links: [
-      { from: "r0", to: "r1", label: "Area 0" },
-      { from: "r1", to: "r2", label: "Area 10" },
-      { from: "r0", to: "r3", label: "EIGRP 100" },
-      { from: "r3", to: "r2", label: "Backup" },
+      { from: "r0", to: "r1", label: "Area 0", fromIf: "Gi0/0", toIf: "Gi0/0" },
+      { from: "r1", to: "r2", label: "Area 10", fromIf: "Gi0/1", toIf: "Gi0/0" },
+      { from: "r0", to: "r3", label: "EIGRP 100", fromIf: "Gi0/1", toIf: "Gi0/0" },
+      { from: "r3", to: "r2", label: "Backup", fromIf: "Gi0/1", toIf: "Gi0/1" },
     ],
     devices: [
       {
@@ -772,17 +775,18 @@ D     10.10.1.0/24 [90/3072] via 172.16.10.1, 00:18:36, GigabitEthernet0/0`,
       "Tested simulated link and primary-router failure to validate standby takeover and continuous ICMP reachability.",
     ],
     protocols: ["HSRP", "LACP (802.3ad)", "Preemption", "High Availability"],
+    viewBoxHeight: 332,
     nodes: [
-      { id: "d1", label: "DIST-1", role: "HSRP Active", subnet: "Pri 120", x: 110, y: 55, kind: "router" },
-      { id: "d2", label: "DIST-2", role: "HSRP Standby", subnet: "Pri 100", x: 310, y: 55, kind: "router" },
-      { id: "vip", label: "VIP Gateway", role: "192.168.10.1", subnet: "HSRP Grp 10", x: 210, y: 122, kind: "switch" },
-      { id: "acc", label: "ACC-SW1", role: "Port-Ch 1", subnet: "LACP Active", x: 210, y: 206, kind: "switch" },
+      { id: "d1", label: "DIST-1", role: "HSRP Active", subnet: "Pri 120", x: 115, y: 58, kind: "router" },
+      { id: "d2", label: "DIST-2", role: "HSRP Standby", subnet: "Pri 100", x: 365, y: 58, kind: "router" },
+      { id: "vip", label: "VIP Gateway", role: "192.168.10.1", subnet: "HSRP Grp 10", x: 240, y: 162, kind: "router" },
+      { id: "acc", label: "ACC-SW1", role: "Port-Ch 1", subnet: "LACP Active", x: 240, y: 278, kind: "switch" },
     ],
     links: [
-      { from: "d1", to: "d2", label: "Po1 (LACP)" },
-      { from: "d1", to: "vip", label: "Active" },
-      { from: "d2", to: "vip", label: "Standby" },
-      { from: "vip", to: "acc", label: "2x1G Trunk" },
+      { from: "d1", to: "d2", label: "LACP", fromIf: "Po1", toIf: "Po1" },
+      { from: "d1", to: "vip", label: "Active", fromIf: "Vl10", toIf: "HSRP" },
+      { from: "d2", to: "vip", label: "Standby", fromIf: "Vl10", toIf: "HSRP" },
+      { from: "vip", to: "acc", label: "2x1G Trunk", fromIf: "Gi0/3", toIf: "Po1" },
     ],
     devices: [
       {
