@@ -12,7 +12,7 @@ export interface LabNode {
   subnet: string;
   x: number;
   y: number;
-  kind: "isp" | "firewall" | "router" | "switch" | "server" | "host";
+  kind: "isp" | "firewall" | "router" | "l3" | "switch" | "server" | "host";
 }
 
 export interface LabLink {
@@ -41,7 +41,9 @@ export interface NetworkProject {
   summary: string;
   highlights: string[];
   protocols: string[];
+  viewBoxWidth?: number;
   viewBoxHeight?: number;
+  diagramImage?: string;
   nodes: LabNode[];
   links: LabLink[];
   devices: LabDeviceConfig[];
@@ -204,6 +206,7 @@ export const PROJECTS: NetworkProject[] = [
     title: "Enterprise Campus Network: Switching, OSPF & FortiGate",
     shortTitle: "Full Edge Lab",
     stack: "GNS3 • Cisco IOS • FortiOS",
+    diagramImage: "/enterprise-campus-topology.png",
     summary:
       "Built a top-down enterprise campus topology from the ISP WAN perimeter down to segmented end-user VLANs, combining Layer 2 switching, OSPF Area 0 routing, and foundational FortiGate edge policies.",
     highlights: [
@@ -942,6 +945,630 @@ Po1         on           802.1q         trunking      1
 
 ACC-SW1# show arp | include 192.168.10.1
 Internet  192.168.10.1            0   0000.0c9f.f00a  ARPA   Vlan10`,
+      },
+    ],
+  },
+  {
+    id: "dual-isp-ha",
+    code: "LAB-04",
+    title: "Dual-ISP BGP Edge, HA Firewalls & Core Redundancy",
+    shortTitle: "Dual-ISP HA",
+    stack: "Cisco IOS • FortiOS HA",
+    diagramImage: "/dual-isp-ha-edge-topology.png",
+    summary:
+      "Multi-homed enterprise perimeter linking dual ISPs via eBGP/iBGP, an Active/Passive FortiGate HA firewall pair, and VRRP/LACP core switches for zero single point of failure.",
+    highlights: [
+      "Configured dual-ISP eBGP edge peering (AS 65101 & AS 65202) with iBGP synchronization and Local Preference (200 vs 100) for primary path selection.",
+      "Designed Active/Passive FortiGate FGCP HA firewall cluster synchronized over dedicated ha1/ha2 heartbeat interfaces.",
+      "Engineered dual Layer-3 core switches with LACP Port-Channel 1 trunks and VRRP first-hop redundancy (Pri 120 vs 100).",
+      "Connected Server Farm (VLAN 50), Finance (VLAN 10), and HR (VLAN 20) endpoints with dual-homed server resilience.",
+    ],
+    protocols: ["eBGP / iBGP", "FortiGate HA", "VRRP & LACP", "Core Redundancy"],
+    viewBoxWidth: 600,
+    viewBoxHeight: 560,
+    nodes: [
+      { id: "isp1", label: "ISP-1", role: "AS 65101", subnet: "198.51.100.1", x: 175, y: 40, kind: "isp" },
+      { id: "isp2", label: "ISP-2", role: "AS 65202", subnet: "203.0.113.1", x: 425, y: 40, kind: "isp" },
+      { id: "er1", label: "EDGE-R1", role: "BGP LP 200", subnet: "AS 65001", x: 175, y: 166, kind: "router" },
+      { id: "er2", label: "EDGE-R2", role: "BGP LP 100", subnet: "AS 65001", x: 425, y: 166, kind: "router" },
+      { id: "fgt1", label: "FGT-PRI", role: "HA Active", subnet: "10.10.1.2", x: 175, y: 292, kind: "firewall" },
+      { id: "fgt2", label: "FGT-SEC", role: "HA Passive", subnet: "10.10.2.2", x: 425, y: 292, kind: "firewall" },
+      { id: "cs1", label: "CORE-SW1", role: "VRRP Active", subnet: "10.0.0.1", x: 175, y: 418, kind: "l3" },
+      { id: "cs2", label: "CORE-SW2", role: "VRRP Standby", subnet: "10.0.0.2", x: 425, y: 418, kind: "l3" },
+      { id: "app", label: "App Server", role: "VLAN 50", subnet: "10.50.0.10", x: 100, y: 524, kind: "server" },
+      { id: "fin", label: "Finance PC", role: "VLAN 10", subnet: "10.10.0.10", x: 300, y: 524, kind: "host" },
+      { id: "hr", label: "HR PC", role: "VLAN 20", subnet: "10.20.0.10", x: 500, y: 524, kind: "host" },
+    ],
+    links: [
+      { from: "isp1", to: "er1", label: "eBGP 65101", fromIf: "Gi0/0", toIf: "Gi0/0" },
+      { from: "isp2", to: "er2", label: "eBGP 65202", fromIf: "Gi0/0", toIf: "Gi0/0" },
+      { from: "er1", to: "er2", label: "iBGP Mesh", fromIf: "Gi0/2", toIf: "Gi0/2" },
+      { from: "er1", to: "fgt1", label: "10.10.1.0/30", fromIf: "Gi0/1", toIf: "port1" },
+      { from: "er2", to: "fgt2", label: "10.10.2.0/30", fromIf: "Gi0/1", toIf: "port1" },
+      { from: "fgt1", to: "fgt2", label: "FGCP HA Sync", fromIf: "ha1", toIf: "ha1" },
+      { from: "fgt1", to: "cs1", label: "OSPF Area 0", fromIf: "port2", toIf: "Te1/0/1" },
+      { from: "fgt2", to: "cs2", label: "HA Failover", fromIf: "port2", toIf: "Te1/0/1" },
+      { from: "cs1", to: "cs2", label: "LACP + VRRP", fromIf: "Po1", toIf: "Po1" },
+      { from: "cs1", to: "app", label: "VLAN 50", fromIf: "Gi0/10", toIf: "eth0" },
+      { from: "cs1", to: "fin", label: "VLAN 10", fromIf: "Gi0/11", toIf: "eth0" },
+      { from: "cs2", to: "hr", label: "VLAN 20", fromIf: "Gi0/12", toIf: "eth0" },
+    ],
+    devices: [
+      {
+        nodeId: "isp1",
+        name: "ISP-1 (Primary)",
+        role: "Upstream BGP Peer AS 65101",
+        address: "198.51.100.1/30",
+        iosConfig: `hostname ISP-1
+!
+interface GigabitEthernet0/0
+ description To_EDGE-R1_Gi0/0
+ ip address 198.51.100.1 255.255.255.252
+ no shutdown
+!
+router bgp 65101
+ neighbor 198.51.100.2 remote-as 65001
+ network 0.0.0.0`,
+        showOutput: `ISP-1# show ip bgp summary
+Neighbor        V    AS MsgRcvd MsgSent   State/PfxRcd
+198.51.100.2    4 65001     142     145        2`,
+      },
+      {
+        nodeId: "isp2",
+        name: "ISP-2 (Backup)",
+        role: "Upstream BGP Peer AS 65202",
+        address: "203.0.113.1/30",
+        iosConfig: `hostname ISP-2
+!
+interface GigabitEthernet0/0
+ description To_EDGE-R2_Gi0/0
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown
+!
+router bgp 65202
+ neighbor 203.0.113.2 remote-as 65001
+ network 0.0.0.0`,
+        showOutput: `ISP-2# show ip bgp summary
+Neighbor        V    AS MsgRcvd MsgSent   State/PfxRcd
+203.0.113.2     4 65001      98      99        2`,
+      },
+      {
+        nodeId: "er1",
+        name: "EDGE-R1 (Primary)",
+        role: "Primary Edge BGP Router",
+        address: "198.51.100.2 | 10.10.1.1",
+        iosConfig: `hostname EDGE-R1
+!
+interface GigabitEthernet0/0
+ ip address 198.51.100.2 255.255.255.252
+interface GigabitEthernet0/1
+ ip address 10.10.1.1 255.255.255.252
+interface GigabitEthernet0/2
+ ip address 10.0.0.1 255.255.255.252
+!
+route-map ISP1_LOCAL_PREF permit 10
+ set local-preference 200
+!
+router bgp 65001
+ neighbor 198.51.100.1 remote-as 65101
+ neighbor 198.51.100.1 route-map ISP1_LOCAL_PREF in
+ neighbor 10.0.0.2 remote-as 65001
+ neighbor 10.0.0.2 next-hop-self`,
+        showOutput: `EDGE-R1# show ip bgp
+   Network          Next Hop       LocPrf Weight Path
+*> 0.0.0.0          198.51.100.1      200      0 65101 i
+* i                 203.0.113.1       100      0 65202 i`,
+      },
+      {
+        nodeId: "er2",
+        name: "EDGE-R2 (Backup)",
+        role: "Secondary Edge BGP Router",
+        address: "203.0.113.2 | 10.10.2.1",
+        iosConfig: `hostname EDGE-R2
+!
+interface GigabitEthernet0/0
+ ip address 203.0.113.2 255.255.255.252
+interface GigabitEthernet0/1
+ ip address 10.10.2.1 255.255.255.252
+interface GigabitEthernet0/2
+ ip address 10.0.0.2 255.255.255.252
+!
+router bgp 65001
+ neighbor 203.0.113.1 remote-as 65202
+ neighbor 10.0.0.1 remote-as 65001`,
+        showOutput: `EDGE-R2# show ip bgp
+   Network          Next Hop       LocPrf Weight Path
+*>i0.0.0.0          198.51.100.1      200      0 65101 i
+*                   203.0.113.1       100      0 65202 i`,
+      },
+      {
+        nodeId: "fgt1",
+        name: "FGT-PRI (Active)",
+        role: "FortiGate HA Primary",
+        address: "port1 10.10.1.2 | port2 10.99.0.1",
+        iosConfig: `config system ha
+    set mode a-p
+    set group-name "HQ-FGCP-HA"
+    set priority 200
+    set hbdev "ha1" 50 "ha2" 50
+end
+!
+config firewall policy
+    edit 1
+        set name "Corp_LAN_to_WAN"
+        set srcintf "port2"
+        set dstintf "port1"
+        set action accept
+        set nat enable
+    next
+end`,
+        showOutput: `FGT-PRI # get system ha status
+HA Health Status: OK
+Model: FortiGate-VM64 | Mode: a-p
+Master: FGT-PRI (Priority 200)
+Slave : FGT-SEC (Priority 100)`,
+      },
+      {
+        nodeId: "fgt2",
+        name: "FGT-SEC (Passive)",
+        role: "FortiGate HA Standby",
+        address: "Sync via ha1/ha2",
+        iosConfig: `config system ha
+    set mode a-p
+    set group-name "HQ-FGCP-HA"
+    set priority 100
+    set hbdev "ha1" 50 "ha2" 50
+end`,
+        showOutput: `FGT-SEC # get system ha status
+Config sync status: in-sync
+Session pickup    : enabled
+Peer state        : Standby (Ready for Failover)`,
+      },
+      {
+        nodeId: "cs1",
+        name: "CORE-SW1 (Active)",
+        role: "Core L3 Switch (VRRP Pri 120)",
+        address: "SVI V10/V20/V50",
+        iosConfig: `interface Port-channel1
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+!
+interface Vlan10
+ ip address 10.10.0.2 255.255.255.0
+ vrrp 10 ip 10.10.0.1
+ vrrp 10 priority 120`,
+        showOutput: `CORE-SW1# show vrrp brief
+Interface  Grp Pri Time  Own Pre State   Master addr     Group addr
+Vl10       10  120 3531       Y  Master  10.10.0.2       10.10.0.1
+Vl50       50  120 3531       Y  Master  10.50.0.2       10.50.0.1`,
+      },
+      {
+        nodeId: "cs2",
+        name: "CORE-SW2 (Standby)",
+        role: "Core L3 Switch (VRRP Pri 100)",
+        address: "SVI V10/V20/V50",
+        iosConfig: `interface Vlan10
+ ip address 10.10.0.3 255.255.255.0
+ vrrp 10 ip 10.10.0.1
+ vrrp 10 priority 100`,
+        showOutput: `CORE-SW2# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+1      Po1(SU)         LACP      Gi0/1(P)   Gi0/2(P)`,
+      },
+      {
+        nodeId: "app",
+        name: "App Server",
+        role: "Dual-Homed Server (VLAN 50)",
+        address: "10.50.0.10/24",
+        iosConfig: `Host: APP-SRV-01 (VLAN 50)
+IP: 10.50.0.10/24 | GW: 10.50.0.1 (VRRP VIP)`,
+        showOutput: `APP-SRV-01> tracert 8.8.8.8
+  1   1 ms   10.50.0.1     (CORE-SW1 VRRP)
+  2   1 ms   10.99.0.1     (FGT-PRI Active)
+  3   2 ms   198.51.100.1  (ISP-1 Primary)`,
+      },
+      {
+        nodeId: "fin",
+        name: "Finance PC",
+        role: "VLAN 10 Workstation",
+        address: "10.10.0.10/24",
+        iosConfig: `Host: FIN-PC (VLAN 10)
+IP: 10.10.0.10/24 | GW: 10.10.0.1 (VRRP VIP)`,
+        showOutput: `FIN-PC> ping 10.50.0.10 -n 2
+Reply from 10.50.0.10: bytes=32 time<1ms TTL=127`,
+      },
+      {
+        nodeId: "hr",
+        name: "HR PC",
+        role: "VLAN 20 Workstation",
+        address: "10.20.0.10/24",
+        iosConfig: `Host: HR-PC (VLAN 20)
+IP: 10.20.0.10/24 | GW: 10.20.0.1 (VRRP VIP)`,
+        showOutput: `HR-PC> ping 10.10.0.10 -n 2
+Reply from 10.10.0.10: bytes=32 time<1ms TTL=127`,
+      },
+    ],
+  },
+  {
+    id: "hq-branch-vpn",
+    code: "LAB-05",
+    title: "HQ-to-Branch Hybrid WAN & Site-to-Site IPsec VPN",
+    shortTitle: "HQ–Branch VPN",
+    stack: "FortiOS IKEv2 • Cisco IOS",
+    diagramImage: "/hq-branch-ipsec-vpn-topology.png",
+    summary:
+      "Multi-site enterprise architecture linking Headquarters and a remote Branch Office over an encrypted IKEv2 Route-Based IPsec VPN while maintaining direct local WAN breakout for Branch Internet traffic.",
+    highlights: [
+      "Configured Route-Based IPsec VPN (IKEv2 / AES-256 / SHA-256) between HQ FortiGate (FGT-HQ) and Branch FortiGate (FGT-BR1).",
+      "Advertised HQ internal subnets (10.10.0.0/16) and Branch subnets (10.20.0.0/16) across tunnel interfaces (169.254.1.0/30).",
+      "Segmented HQ ERP/Admin VLANs behind HQ-CORE (OSPF) and Branch User/Warehouse POS VLANs behind BR-SW1.",
+      "Enabled direct Branch WAN NAT breakout while permitting only Branch User VLAN 30 to reach HQ ERP Server over VPN.",
+    ],
+    protocols: ["IPsec IKEv2", "Site-to-Site VTI", "OSPF + VLANs", "Branch NAT"],
+    viewBoxWidth: 600,
+    viewBoxHeight: 550,
+    nodes: [
+      { id: "isp", label: "ISP-WAN", role: "Internet WAN", subnet: "203.0.113.1", x: 300, y: 40, kind: "isp" },
+      { id: "fq_hq", label: "FGT-HQ", role: "HQ Firewall", subnet: "port1 .113.2", x: 155, y: 166, kind: "firewall" },
+      { id: "fq_br", label: "FGT-BR1", role: "Branch FW", subnet: "wan1 .100.2", x: 445, y: 166, kind: "firewall" },
+      { id: "hq_rtr", label: "HQ-CORE", role: "OSPF + ROAS", subnet: "10.10.0.2", x: 155, y: 292, kind: "router" },
+      { id: "hq_sw", label: "HQ-SW1", role: "HQ Access", subnet: "VLAN 10/20", x: 155, y: 412, kind: "switch" },
+      { id: "br_sw", label: "BR-SW1", role: "Branch Switch", subnet: "VLAN 30/40", x: 445, y: 412, kind: "switch" },
+      { id: "hq_erp", label: "HQ ERP", role: "VLAN 10", subnet: "10.10.10.10", x: 80, y: 516, kind: "server" },
+      { id: "hq_adm", label: "HQ Admin", role: "VLAN 20", subnet: "10.10.20.10", x: 225, y: 516, kind: "host" },
+      { id: "br_pc", label: "Branch PC", role: "VLAN 30", subnet: "10.20.30.10", x: 375, y: 516, kind: "host" },
+      { id: "br_pos", label: "POS Term", role: "VLAN 40", subnet: "10.20.40.10", x: 520, y: 516, kind: "host" },
+    ],
+    links: [
+      { from: "isp", to: "fq_hq", label: "HQ WAN", fromIf: "Gi0/1", toIf: "port1" },
+      { from: "isp", to: "fq_br", label: "BR WAN", fromIf: "Gi0/2", toIf: "wan1" },
+      { from: "fq_hq", to: "fq_br", label: "IPsec IKEv2 Tunnel", fromIf: "tun-br1", toIf: "tun-hq" },
+      { from: "fq_hq", to: "hq_rtr", label: "OSPF Area 0", fromIf: "port2", toIf: "Gi0/0" },
+      { from: "hq_rtr", to: "hq_sw", label: "802.1Q Trunk", fromIf: "Gi0/1", toIf: "Gi0/1" },
+      { from: "fq_br", to: "br_sw", label: "VLAN 30/40 Trunk", fromIf: "internal1", toIf: "Gi0/1" },
+      { from: "hq_sw", to: "hq_erp", label: "VLAN 10", fromIf: "Fa0/1", toIf: "eth0" },
+      { from: "hq_sw", to: "hq_adm", label: "VLAN 20", fromIf: "Fa0/5", toIf: "eth0" },
+      { from: "br_sw", to: "br_pc", label: "VLAN 30", fromIf: "Fa0/1", toIf: "eth0" },
+      { from: "br_sw", to: "br_pos", label: "VLAN 40", fromIf: "Fa0/2", toIf: "eth0" },
+    ],
+    devices: [
+      {
+        nodeId: "isp",
+        name: "ISP-WAN",
+        role: "Simulated Internet Backbone",
+        address: "HQ .113.1 | BR .100.1",
+        iosConfig: `hostname ISP-WAN
+!
+interface GigabitEthernet0/1
+ ip address 203.0.113.1 255.255.255.252
+interface GigabitEthernet0/2
+ ip address 198.51.100.1 255.255.255.252`,
+        showOutput: `ISP-WAN# show ip route connected
+C    203.0.113.0/30 is directly connected, GigabitEthernet0/1
+C    198.51.100.0/30 is directly connected, GigabitEthernet0/2`,
+      },
+      {
+        nodeId: "fq_hq",
+        name: "FGT-HQ",
+        role: "HQ FortiGate IPsec Gateway",
+        address: "WAN .113.2 | Tunnel 169.254.1.1",
+        iosConfig: `config vpn ipsec phase1-interface
+    edit "tun-br1"
+        set interface "port1"
+        set ike-version 2
+        set peertype any
+        set proposal aes256-sha256
+        set remote-gw 198.51.100.2
+    next
+end
+config vpn ipsec phase2-interface
+    edit "tun-br1-p2"
+        set phase1name "tun-br1"
+        set proposal aes256-sha256
+    next
+end
+config router static
+    edit 10
+        set dst 10.20.0.0 255.255.0.0
+        set device "tun-br1"
+    next
+end`,
+        showOutput: `FGT-HQ # get vpn ipsec tunnel summary
+'tun-br1' 198.51.100.2:0  selectors(total,up): 1/1  rx(pkt): 1240  tx(pkt): 1238`,
+      },
+      {
+        nodeId: "fq_br",
+        name: "FGT-BR1",
+        role: "Branch FortiGate IPsec Peer",
+        address: "WAN .100.2 | Tunnel 169.254.1.2",
+        iosConfig: `config vpn ipsec phase1-interface
+    edit "tun-hq"
+        set interface "wan1"
+        set ike-version 2
+        set proposal aes256-sha256
+        set remote-gw 203.0.113.2
+    next
+end
+config router static
+    edit 10
+        set dst 10.10.0.0 255.255.0.0
+        set device "tun-hq"
+    next
+end`,
+        showOutput: `FGT-BR1 # diagnose vpn tunnel list
+name=tun-hq ver=2 serial=1 198.51.100.2:4500->203.0.113.2:4500
+  proxyid=tun-hq-p2 sa=1 enc=aes-256 auth=sha256`,
+      },
+      {
+        nodeId: "hq_rtr",
+        name: "HQ-CORE",
+        role: "HQ Router (OSPF + Inter-VLAN)",
+        address: "10.10.0.2/30 | V10/20 .1",
+        iosConfig: `router ospf 1
+ router-id 10.10.0.2
+ network 10.10.0.0 0.0.0.3 area 0
+ network 10.10.10.0 0.0.0.255 area 0
+ network 10.10.20.0 0.0.0.255 area 0`,
+        showOutput: `HQ-CORE# show ip ospf neighbor
+Neighbor ID   Pri State    Address    Interface
+10.10.0.1       1 FULL/DR  10.10.0.1  Gi0/0`,
+      },
+      {
+        nodeId: "hq_sw",
+        name: "HQ-SW1",
+        role: "HQ Access Switch",
+        address: "VLAN 10 / VLAN 20",
+        iosConfig: `interface Gi0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20`,
+        showOutput: `HQ-SW1# show vlan brief
+10  HQ_SERVERS  active  Fa0/1
+20  HQ_ADMIN    active  Fa0/5`,
+      },
+      {
+        nodeId: "br_sw",
+        name: "BR-SW1",
+        role: "Branch Access Switch",
+        address: "VLAN 30 / VLAN 40",
+        iosConfig: `interface Gi0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 30,40`,
+        showOutput: `BR-SW1# show vlan brief
+30  BR_USERS    active  Fa0/1
+40  POS_TERM    active  Fa0/2`,
+      },
+      {
+        nodeId: "hq_erp",
+        name: "HQ ERP Server",
+        role: "HQ Internal App (VLAN 10)",
+        address: "10.10.10.10/24",
+        iosConfig: `Host: HQ-ERP-01 (VLAN 10)
+IP: 10.10.10.10/24 | GW: 10.10.10.1`,
+        showOutput: `HQ-ERP-01> ping 10.20.30.10 -n 2
+Reply from 10.20.30.10: bytes=32 time=11ms TTL=125`,
+      },
+      {
+        nodeId: "hq_adm",
+        name: "HQ Admin PC",
+        role: "HQ Admin (VLAN 20)",
+        address: "10.10.20.10/24",
+        iosConfig: `Host: HQ-ADMIN (VLAN 20)
+IP: 10.10.20.10/24 | GW: 10.10.20.1`,
+        showOutput: `HQ-ADMIN> ping 10.10.10.10 -n 2
+Reply from 10.10.10.10: bytes=32 time<1ms TTL=127`,
+      },
+      {
+        nodeId: "br_pc",
+        name: "Branch User PC",
+        role: "Remote Branch PC (VLAN 30)",
+        address: "10.20.30.10/24",
+        iosConfig: `Host: BR-PC-01 (VLAN 30)
+IP: 10.20.30.10/24 | GW: 10.20.30.1 (FGT-BR1)`,
+        showOutput: `BR-PC-01> tracert 10.10.10.10
+  1   1 ms   10.20.30.1     (FGT-BR1)
+  2  10 ms   169.254.1.1    (IPsec -> FGT-HQ)
+  3  11 ms   10.10.10.10    (HQ ERP Server)`,
+      },
+      {
+        nodeId: "br_pos",
+        name: "Warehouse POS",
+        role: "Isolated Branch POS (VLAN 40)",
+        address: "10.20.40.10/24",
+        iosConfig: `Host: BR-POS-01 (VLAN 40)
+IP: 10.20.40.10/24 | Local Internet Only`,
+        showOutput: `BR-POS-01> ping 10.10.10.10 -n 2
+Request timed out. (VPN Policy Restricted to VLAN 30)`,
+      },
+    ],
+  },
+  {
+    id: "three-tier-campus",
+    code: "LAB-06",
+    title: "Three-Tier Enterprise Campus & Multi-Server DMZ",
+    shortTitle: "3-Tier + DMZ",
+    stack: "Cisco IOS • FortiOS",
+    diagramImage: "/three-tier-campus-dmz-topology.png",
+    summary:
+      "Full 12-device collapsed-core 3-tier enterprise campus combining perimeter FortiOS zones, a dedicated multi-server DMZ switch, redundant Distribution L3 switches (HSRP + LACP + RSTP), and dual building access switches.",
+    highlights: [
+      "Designed collapsed-core Distribution switches (DIST-SW1/2) with LACP Port-Channel 1, HSRP active/standby gateways, and Rapid-PVST Root priority tuning.",
+      "Wired criss-cross redundant uplinks from Building A & Building B access switches to preserve connectivity during switch or link failure.",
+      "Isolated Web (172.16.10.10) and DNS/Mail Relay (172.16.10.20) inside a dedicated DMZ switch segment off FortiGate port3.",
+      "Enforced Switch Port Security and BPDU Guard at access ports alongside dedicated VLAN 99 out-of-band NMS management.",
+    ],
+    protocols: ["3-Tier Campus", "LACP + HSRP", "RSTP Root", "Multi-Server DMZ"],
+    viewBoxWidth: 600,
+    viewBoxHeight: 560,
+    nodes: [
+      { id: "isp", label: "ISP-WAN", role: "WAN Edge", subnet: "203.0.113.1", x: 210, y: 38, kind: "isp" },
+      { id: "fw", label: "FGT-PERIM", role: "Perimeter NGFW", subnet: "WAN/LAN/DMZ", x: 210, y: 162, kind: "firewall" },
+      { id: "dmz_sw", label: "DMZ-SW", role: "DMZ VLAN 5", subnet: "172.16.10.0/24", x: 375, y: 162, kind: "switch" },
+      { id: "dmz_web", label: "Web Server", role: "DMZ Port 443", subnet: "172.16.10.10", x: 525, y: 118, kind: "server" },
+      { id: "dmz_dns", label: "DNS Relay", role: "DMZ Port 53", subnet: "172.16.10.20", x: 525, y: 206, kind: "server" },
+      { id: "d1", label: "DIST-SW1", role: "HSRP Active", subnet: "RSTP Root Pri", x: 130, y: 290, kind: "l3" },
+      { id: "d2", label: "DIST-SW2", role: "HSRP Standby", subnet: "RSTP Root Sec", x: 295, y: 290, kind: "l3" },
+      { id: "swa", label: "BLDG-A-SW", role: "VLAN 10/20", subnet: "BPDU Guard", x: 130, y: 416, kind: "switch" },
+      { id: "swb", label: "BLDG-B-SW", role: "VLAN 30/99", subnet: "Port-Security", x: 295, y: 416, kind: "switch" },
+      { id: "eng", label: "Eng PC", role: "VLAN 10", subnet: "10.10.10.10", x: 75, y: 522, kind: "host" },
+      { id: "sales", label: "Sales PC", role: "VLAN 20", subnet: "10.10.20.10", x: 195, y: 522, kind: "host" },
+      { id: "nms", label: "NMS / Staff", role: "V30 / V99", subnet: "10.10.99.10", x: 350, y: 522, kind: "server" },
+    ],
+    links: [
+      { from: "isp", to: "fw", label: "WAN .113.0/30", fromIf: "Gi0/0", toIf: "port1" },
+      { from: "fw", to: "dmz_sw", label: "DMZ Zone", fromIf: "port3", toIf: "Gi0/1" },
+      { from: "dmz_sw", to: "dmz_web", label: "VLAN 5", fromIf: "Fa0/1", toIf: "eth0" },
+      { from: "dmz_sw", to: "dmz_dns", label: "VLAN 5", fromIf: "Fa0/2", toIf: "eth0" },
+      { from: "fw", to: "d1", label: "OSPF Area 0", fromIf: "port2", toIf: "Gi1/0/1" },
+      { from: "fw", to: "d2", label: "Backup Uplink", fromIf: "port4", toIf: "Gi1/0/1" },
+      { from: "d1", to: "d2", label: "Po1 LACP", fromIf: "Po1", toIf: "Po1" },
+      { from: "d1", to: "swa", label: "Root Link", fromIf: "Gi1/0/2", toIf: "Gi0/1" },
+      { from: "d2", to: "swb", label: "Uplink", fromIf: "Gi1/0/2", toIf: "Gi0/1" },
+      { from: "d1", to: "swb", label: "Alt Path", fromIf: "Gi1/0/3", toIf: "Gi0/2" },
+      { from: "d2", to: "swa", label: "Alt Path", fromIf: "Gi1/0/3", toIf: "Gi0/2" },
+      { from: "swa", to: "eng", label: "V10", fromIf: "Fa0/1", toIf: "eth0" },
+      { from: "swa", to: "sales", label: "V20", fromIf: "Fa0/5", toIf: "eth0" },
+      { from: "swb", to: "nms", label: "V30/99", fromIf: "Fa0/9", toIf: "eth0" },
+    ],
+    devices: [
+      {
+        nodeId: "isp",
+        name: "ISP-WAN",
+        role: "Campus WAN Gateway",
+        address: "203.0.113.1/30",
+        iosConfig: `interface Gi0/0
+ ip address 203.0.113.1 255.255.255.252`,
+        showOutput: `ISP-WAN# ping 203.0.113.2 repeat 2
+!! Success rate is 100 percent`,
+      },
+      {
+        nodeId: "fw",
+        name: "FGT-PERIM",
+        role: "Campus Perimeter NGFW",
+        address: "WAN .113.2 | DMZ 172.16.10.1",
+        iosConfig: `config firewall policy
+    edit 1
+        set name "Campus_to_WAN"
+        set srcintf "port2" "port4"
+        set dstintf "port1"
+        set action accept
+        set nat enable
+    next
+end`,
+        showOutput: `FGT-PERIM # get router info routing-table all
+S* 0.0.0.0/0 [10/0] via 203.0.113.1, port1
+C  172.16.10.0/24 is directly connected, port3`,
+      },
+      {
+        nodeId: "dmz_sw",
+        name: "DMZ-SW",
+        role: "Dedicated DMZ Switch (VLAN 5)",
+        address: "172.16.10.0/24",
+        iosConfig: `vlan 5
+ name DMZ_SERVERS
+interface Gi0/1
+ switchport mode access
+ switchport access vlan 5`,
+        showOutput: `DMZ-SW# show vlan id 5
+5  DMZ_SERVERS  active  Gi0/1, Fa0/1, Fa0/2`,
+      },
+      {
+        nodeId: "dmz_web",
+        name: "DMZ Web Server",
+        role: "Public HTTPS App",
+        address: "172.16.10.10/24",
+        iosConfig: `Host: DMZ-WEB (Port 443)
+IP: 172.16.10.10/24 | GW: 172.16.10.1`,
+        showOutput: `DMZ-WEB> ping 172.16.10.1 -n 2
+Reply from 172.16.10.1: bytes=32 time<1ms TTL=64`,
+      },
+      {
+        nodeId: "dmz_dns",
+        name: "DNS / Mail Relay",
+        role: "DMZ External Services",
+        address: "172.16.10.20/24",
+        iosConfig: `Host: DMZ-DNS (Port 53/25)
+IP: 172.16.10.20/24 | GW: 172.16.10.1`,
+        showOutput: `DMZ-DNS> ping 10.10.10.10 -n 2
+Request timed out. (DMZ -> LAN Blocked)`,
+      },
+      {
+        nodeId: "d1",
+        name: "DIST-SW1 (Primary)",
+        role: "HSRP Active + RSTP Root Primary",
+        address: "V10/20/30/99 .2",
+        iosConfig: `spanning-tree vlan 10,20,30,99 root primary
+!
+interface Vlan10
+ ip address 10.10.10.2 255.255.255.0
+ standby 10 ip 10.10.10.1
+ standby 10 priority 120
+ standby 10 preempt`,
+        showOutput: `DIST-SW1# show spanning-tree vlan 10
+  Root ID    Priority    24586
+             This bridge is the root`,
+      },
+      {
+        nodeId: "d2",
+        name: "DIST-SW2 (Standby)",
+        role: "HSRP Standby + RSTP Root Secondary",
+        address: "V10/20/30/99 .3",
+        iosConfig: `spanning-tree vlan 10,20,30,99 root secondary`,
+        showOutput: `DIST-SW2# show standby brief
+Vl10  10  100 P Standby  10.10.10.2  local  10.10.10.1`,
+      },
+      {
+        nodeId: "swa",
+        name: "BLDG-A-SW",
+        role: "Building A Access Switch",
+        address: "VLAN 10 & VLAN 20",
+        iosConfig: `interface range Gi0/1 - 2
+ switchport mode trunk
+!
+interface Fa0/1
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable`,
+        showOutput: `BLDG-A-SW# show interfaces trunk
+Gi0/1  on  802.1q  trunking  99
+Gi0/2  on  802.1q  trunking  99`,
+      },
+      {
+        nodeId: "swb",
+        name: "BLDG-B-SW",
+        role: "Building B Access Switch",
+        address: "VLAN 30 & VLAN 99",
+        iosConfig: `interface Fa0/9
+ switchport access vlan 99
+ switchport port-security mac-address sticky`,
+        showOutput: `BLDG-B-SW# show port-security interface Fa0/9
+Port Status : Secure-up | Violation : Restrict`,
+      },
+      {
+        nodeId: "eng",
+        name: "Eng PC",
+        role: "Building A (VLAN 10)",
+        address: "10.10.10.10/24",
+        iosConfig: `Host: ENG-PC | VLAN 10 | GW 10.10.10.1`,
+        showOutput: `ENG-PC> ping 10.10.99.10 -n 2
+Reply from 10.10.99.10: bytes=32 time<1ms TTL=127`,
+      },
+      {
+        nodeId: "sales",
+        name: "Sales PC",
+        role: "Building A (VLAN 20)",
+        address: "10.10.20.10/24",
+        iosConfig: `Host: SALES-PC | VLAN 20 | GW 10.10.20.1`,
+        showOutput: `SALES-PC> ping 8.8.8.8 -n 2
+Reply from 8.8.8.8: bytes=32 time=3ms TTL=125`,
+      },
+      {
+        nodeId: "nms",
+        name: "NMS / Staff Host",
+        role: "Syslog + SNMP Server (VLAN 99)",
+        address: "10.10.99.10/24",
+        iosConfig: `Host: NMS-SYSLOG | VLAN 99 | SNMP/Syslog Target`,
+        showOutput: `NMS-SYSLOG> netstat -an | find "514"
+UDP  0.0.0.0:514  *:*  (Syslog Collector Active)`,
       },
     ],
   },

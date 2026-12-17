@@ -3,6 +3,7 @@ import {
   Briefcase,
   Cpu,
   Download,
+  ExternalLink,
   GraduationCap,
   MapPin,
   Network,
@@ -199,14 +200,10 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {PROJECTS.map((project, index) => (
+            {PROJECTS.map((project) => (
               <article
                 key={project.id}
-                className={`flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--accent-violet)]/60 sm:p-6 ${
-                  index === PROJECTS.length - 1
-                    ? "md:col-span-2 lg:col-span-1"
-                    : ""
-                }`}
+                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--accent-violet)]/60 sm:p-6"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
@@ -242,15 +239,28 @@ export default function Home() {
                   </ul>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-1.5 pt-2">
-                  {project.protocols.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] font-medium text-[#d8d4ff]"
+                <div className="mt-5 space-y-3 pt-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {project.protocols.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-[11px] font-medium text-[#d8d4ff]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  {project.diagramImage ? (
+                    <a
+                      href={project.diagramImage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--accent-sky)] transition-colors hover:text-white"
                     >
-                      {tag}
-                    </span>
-                  ))}
+                      <span>View High-Res Topology PNG</span>
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  ) : null}
                 </div>
               </article>
             ))}

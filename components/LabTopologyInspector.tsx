@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, Network, Server, Terminal } from "lucide-react";
+import { Check, Copy, ExternalLink, Network, Server, Terminal } from "lucide-react";
 import { PROJECTS, type LabNode } from "@/data/portfolio";
 
 type ConsoleTab = "verify" | "config";
@@ -10,6 +10,7 @@ const NODE_ICONS: Record<LabNode["kind"], string> = {
   isp: "/icons/isp.png",
   firewall: "/icons/firewall.png",
   router: "/icons/router.png",
+  l3: "/icons/l3-switch.png",
   switch: "/icons/switch.png",
   server: "/icons/server.png",
   host: "/icons/pc.png",
@@ -84,7 +85,7 @@ export function LabTopologyInspector() {
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--lab-bg)] text-[var(--lab-text)] shadow-[0_24px_60px_-20px_rgba(7,5,28,0.85)]">
       {/* Top Window Chrome + Lab Switcher */}
-      <div className="flex flex-col gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex flex-col gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-3 xl:flex-row xl:items-center xl:justify-between sm:px-5">
         <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-[var(--lab-muted)]">
           <Network
             className="h-4 w-4 shrink-0 text-[var(--accent-sky)]"
@@ -102,7 +103,7 @@ export function LabTopologyInspector() {
         <div
           role="tablist"
           aria-label="Select network lab topology"
-          className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1 sm:inline-flex sm:w-auto"
+          className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1 sm:grid-cols-3 xl:inline-flex xl:w-auto xl:flex-wrap"
         >
           {PROJECTS.map((item) => {
             const isSelected = item.id === project.id;
@@ -142,19 +143,34 @@ export function LabTopologyInspector() {
         {/* Interactive Topology Schematic + Device Scope Selector */}
         <div className="flex min-w-0 flex-col justify-between border-b border-[var(--lab-border)] bg-[#0f0c29] p-3.5 sm:p-5 lg:col-span-6 lg:border-r lg:border-b-0">
           <div>
-            <div className="mb-3 flex flex-col gap-0.5 text-[12px] text-[var(--lab-muted)] sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+            <div className="mb-3 flex flex-col gap-1 text-[12px] text-[var(--lab-muted)] sm:flex-row sm:items-center sm:justify-between sm:gap-2">
               <span className="font-display font-semibold text-white">
                 {project.title}
               </span>
-              <span className="shrink-0 font-mono text-[11px] text-[var(--accent-sky)]">
-                {project.stack}
-              </span>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <span className="font-mono text-[11px] text-[var(--accent-sky)]">
+                  {project.stack}
+                </span>
+                {project.diagramImage ? (
+                  <a
+                    href={project.diagramImage}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--lab-border)] bg-[#171340] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#e2e8f0] transition-colors hover:border-[var(--accent-sky)] hover:text-white"
+                  >
+                    <span>PNG</span>
+                    <ExternalLink className="h-2.5 w-2.5" strokeWidth={1.8} />
+                  </a>
+                ) : null}
+              </div>
             </div>
 
             <div className="relative overflow-hidden rounded-xl border border-[var(--lab-border)] bg-[#09071c]">
               <svg
-                viewBox={`0 0 480 ${project.viewBoxHeight ?? 305}`}
-                style={{ aspectRatio: `480 / ${project.viewBoxHeight ?? 305}` }}
+                viewBox={`0 0 ${project.viewBoxWidth ?? 480} ${project.viewBoxHeight ?? 305}`}
+                style={{
+                  aspectRatio: `${project.viewBoxWidth ?? 480} / ${project.viewBoxHeight ?? 305}`,
+                }}
                 className="w-full select-none"
                 role="img"
                 aria-label={`Interactive network topology schematic for ${project.title}. Click any device to filter its configuration and output.`}
@@ -176,7 +192,7 @@ export function LabTopologyInspector() {
                   </pattern>
                 </defs>
                 <rect
-                  width="480"
+                  width={project.viewBoxWidth ?? 480}
                   height={project.viewBoxHeight ?? 305}
                   fill="url(#lab-grid)"
                 />
@@ -284,7 +300,7 @@ export function LabTopologyInspector() {
                   const strokeColor =
                     node.kind === "firewall"
                       ? "#fb7185"
-                      : node.kind === "router"
+                      : node.kind === "router" || node.kind === "l3"
                         ? "#38bdf8"
                         : node.kind === "switch"
                           ? "#8886ff"
