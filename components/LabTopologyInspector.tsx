@@ -8,6 +8,7 @@ type ConsoleTab = "verify" | "config";
 
 const NODE_ICONS: Record<LabNode["kind"], string> = {
   isp: "/icons/isp.png",
+  cloud: "/icons/cloud.png",
   firewall: "/icons/firewall.png",
   router: "/icons/router.png",
   l3: "/icons/l3-switch.png",
@@ -85,25 +86,30 @@ export function LabTopologyInspector() {
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--lab-bg)] text-[var(--lab-text)] shadow-[0_24px_60px_-20px_rgba(7,5,28,0.85)]">
       {/* Top Window Chrome + Lab Switcher */}
-      <div className="flex flex-col gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-3 xl:flex-row xl:items-center xl:justify-between sm:px-5">
-        <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-[var(--lab-muted)]">
-          <Network
-            className="h-4 w-4 shrink-0 text-[var(--accent-sky)]"
-            strokeWidth={1.75}
-          />
-          <span className="truncate font-mono text-white">
-            network-lab-inspector
-          </span>
-          <span className="text-[#625b9a]">/</span>
-          <span className="shrink-0 font-mono text-[11px] text-[var(--accent-gold)]">
-            {project.code}
+      <div className="flex flex-col gap-3 border-b border-[var(--lab-border)] bg-[var(--lab-surface)] px-3.5 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center justify-between gap-2 text-[12px] font-medium text-[var(--lab-muted)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <Network
+              className="h-4 w-4 shrink-0 text-[var(--accent-sky)]"
+              strokeWidth={1.75}
+            />
+            <span className="truncate font-mono text-white">
+              network-lab-inspector
+            </span>
+            <span className="text-[#625b9a]">/</span>
+            <span className="shrink-0 font-mono text-[11px] text-[var(--accent-gold)]">
+              {project.code}
+            </span>
+          </div>
+          <span className="hidden font-mono text-[11px] text-[var(--lab-muted)] sm:inline">
+            {PROJECTS.length} Real-World Topologies
           </span>
         </div>
 
         <div
           role="tablist"
           aria-label="Select network lab topology"
-          className="grid w-full grid-cols-2 gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1 sm:grid-cols-3 xl:inline-flex xl:w-auto xl:flex-wrap"
+          className="flex flex-wrap gap-1 rounded-lg border border-[var(--lab-border)] bg-[var(--lab-bg)] p-1"
         >
           {PROJECTS.map((item) => {
             const isSelected = item.id === project.id;
@@ -223,9 +229,16 @@ export function LabTopologyInspector() {
                     y: sy + (ey - sy) * ratio,
                   });
 
-                  const pFrom = pt(0.2);
+                  const offEnd = Math.min(16, visibleLen * 0.22);
+                  const pFrom = {
+                    x: sx + ux * offEnd,
+                    y: sy + uy * offEnd,
+                  };
                   const pMid = pt(0.5);
-                  const pTo = pt(0.8);
+                  const pTo = {
+                    x: ex - ux * offEnd,
+                    y: ey - uy * offEnd,
+                  };
                   const isHorizontal = Math.abs(dx) > Math.abs(dy);
                   const showCenterTag =
                     Boolean(link.label) &&
@@ -300,7 +313,9 @@ export function LabTopologyInspector() {
                   const strokeColor =
                     node.kind === "firewall"
                       ? "#fb7185"
-                      : node.kind === "router" || node.kind === "l3"
+                      : node.kind === "router" ||
+                          node.kind === "l3" ||
+                          node.kind === "cloud"
                         ? "#38bdf8"
                         : node.kind === "switch"
                           ? "#8886ff"
