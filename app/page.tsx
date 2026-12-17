@@ -135,8 +135,8 @@ export default function Home() {
               <span>Training &amp; Certification Track</span>
             </h2>
             <p className="mt-1 text-[13.5px] text-[var(--text-secondary)] sm:text-[14px]">
-              Structured progression from enterprise routing and switching into
-              perimeter security and automation.
+              Core enterprise routing and switching training complemented by
+              foundational firewall lab exposure.
             </p>
           </div>
 
@@ -159,7 +159,7 @@ export default function Home() {
                       className={`shrink-0 rounded-md px-2.5 py-0.5 text-[11.5px] font-semibold sm:text-[12px] ${
                         cert.status === "Trained"
                           ? "border border-[#38bdf8]/30 bg-[#38bdf8]/15 text-[#7dd3fc]"
-                          : "border border-[#facc15]/30 bg-[#facc15]/12 text-[#fde047]"
+                          : "border border-[#a5b4fc]/35 bg-[#a5b4fc]/15 text-[#c7d2fe]"
                       }`}
                     >
                       {cert.status}

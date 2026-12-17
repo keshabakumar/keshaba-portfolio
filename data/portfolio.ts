@@ -2,7 +2,7 @@ export interface CertificationTrack {
   id: string;
   title: string;
   scope: string;
-  status: "Trained" | "Pursuing";
+  status: "Trained" | "Foundational";
 }
 
 export interface LabNode {
@@ -12,7 +12,7 @@ export interface LabNode {
   subnet: string;
   x: number;
   y: number;
-  kind: "router" | "switch" | "host";
+  kind: "isp" | "firewall" | "router" | "switch" | "host";
 }
 
 export interface LabLink {
@@ -39,6 +39,7 @@ export interface NetworkProject {
   summary: string;
   highlights: string[];
   protocols: string[];
+  viewBoxHeight?: number;
   nodes: LabNode[];
   links: LabLink[];
   devices: LabDeviceConfig[];
@@ -72,15 +73,15 @@ export const CERTIFICATIONS: CertificationTrack[] = [
   },
   {
     id: "ccnp",
-    title: "CCNP (R&S & Advanced Routing)",
+    title: "CCNP (Routing & Switching)",
     scope: "Multi-Area OSPF, EIGRP, BGP Basics, HSRP, VRRP & Path Control",
     status: "Trained",
   },
   {
-    id: "sec-sdwan",
-    title: "Firewalls, SD-WAN & Network Automation",
-    scope: "Next-Gen Firewall Policies, Overlay Fabrics & Python / REST Workflows",
-    status: "Pursuing",
+    id: "fortinet-nse4",
+    title: "Fortinet NSE 4 – FortiOS Administrator",
+    scope: "Foundational training & basic hands-on lab exposure (zones, policies, NAT basics)",
+    status: "Foundational",
   },
 ];
 
@@ -164,7 +165,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       "Standard ACLs",
       "Extended ACLs",
       "Switch Port Security",
-      "Basic Firewall Concepts",
+      "FortiOS Firewall Basics",
       "VPN Fundamentals",
       "Traffic Filtering",
     ],
@@ -196,90 +197,246 @@ export const SKILL_GROUPS: SkillGroup[] = [
 
 export const PROJECTS: NetworkProject[] = [
   {
-    id: "campus-vlan",
+    id: "campus-firewall",
     code: "LAB-01",
-    title: "Campus LAN Segmentation & Inter-VLAN Routing",
-    shortTitle: "Campus VLANs",
-    stack: "Cisco Packet Tracer • Cisco IOS",
+    title: "Enterprise Campus Network: Switching, OSPF & FortiGate",
+    shortTitle: "Full Edge Lab",
+    stack: "GNS3 • Cisco IOS • FortiOS",
     summary:
-      "Designed a segmented multi-department enterprise LAN separating Admin, Staff, and Operations subnets using IEEE 802.1Q trunking, Router-on-a-Stick routing, and port-level MAC security.",
+      "Built a top-down enterprise campus topology from the ISP WAN perimeter down to segmented end-user VLANs, combining Layer 2 switching, OSPF Area 0 routing, and foundational FortiGate edge policies.",
     highlights: [
-      "Separated broadcast domains into VLAN 10 (Admin), VLAN 20 (Staff), and VLAN 30 (Operations).",
-      "Configured 802.1Q trunk links with explicit allowed-VLAN filtering to minimize unnecessary broadcast propagation.",
-      "Implemented Router-on-a-Stick sub-interfaces with dot1Q encapsulation and verified cross-VLAN reachability.",
-      "Applied Switch Port Security using sticky MAC learning and restrict violation policies on edge access ports.",
+      "Segmented bottom-tier endpoints across VLAN 10 (Admin), VLAN 20 (Staff), and VLAN 30 (Guest) over 802.1Q trunks with RSTP and sticky Port Security.",
+      "Configured Router-on-a-Stick Inter-VLAN gateways and OSPF Area 0 peering across the 10.10.10.0/30 core-to-firewall link.",
+      "Implemented FortiGate edge zones (WAN, LAN, DMZ) with basic LAN-to-WAN Source NAT (PAT) and isolated DMZ web access.",
+      "Applied Extended ACLs to isolate Guest traffic from Admin and verified end-to-end reachability via OSPF and FortiOS session tables.",
     ],
-    protocols: ["IEEE 802.1Q", "Router-on-a-Stick", "Port Security", "VLSM"],
+    protocols: ["802.1Q & Port-Sec", "Inter-VLAN", "OSPF Area 0", "FortiGate NAT/Zones"],
+    viewBoxHeight: 360,
     nodes: [
-      { id: "r1", label: "R1-GW", role: "ROAS Gateway", subnet: "10.10.0.1", x: 210, y: 42, kind: "router" },
-      { id: "sw1", label: "SW-CORE", role: "802.1Q Trunk", subnet: "V10/20/30", x: 210, y: 124, kind: "switch" },
-      { id: "pc1", label: "Admin", role: "VLAN 10", subnet: "10.10.10.0/24", x: 75, y: 208, kind: "host" },
-      { id: "pc2", label: "Staff", role: "VLAN 20", subnet: "10.10.20.0/24", x: 210, y: 208, kind: "host" },
-      { id: "pc3", label: "Ops", role: "VLAN 30", subnet: "10.10.30.0/24", x: 345, y: 208, kind: "host" },
+      { id: "isp", label: "ISP-WAN", role: "WAN Transit", subnet: "203.0.113.1/30", x: 195, y: 32, kind: "isp" },
+      { id: "fgt", label: "FGT-EDGE", role: "FortiGate NGFW", subnet: "WAN / LAN / DMZ", x: 195, y: 106, kind: "firewall" },
+      { id: "dmz", label: "DMZ-WEB", role: "DMZ Server", subnet: "172.16.10.10", x: 355, y: 106, kind: "host" },
+      { id: "r1", label: "R1-CORE", role: "Inter-VLAN + OSPF", subnet: "10.10.10.1", x: 195, y: 180, kind: "router" },
+      { id: "sw1", label: "SW-ACC1", role: "802.1Q + Port-Sec", subnet: "VLAN 10/20/30", x: 195, y: 254, kind: "switch" },
+      { id: "pc1", label: "Admin", role: "VLAN 10", subnet: "192.168.10.10", x: 70, y: 328, kind: "host" },
+      { id: "pc2", label: "Staff", role: "VLAN 20", subnet: "192.168.20.10", x: 195, y: 328, kind: "host" },
+      { id: "pc3", label: "Guest", role: "VLAN 30", subnet: "192.168.30.10", x: 320, y: 328, kind: "host" },
     ],
     links: [
-      { from: "r1", to: "sw1", label: "Gi0/0.10-30" },
+      { from: "isp", to: "fgt", label: "port1 WAN" },
+      { from: "fgt", to: "dmz", label: "port3" },
+      { from: "fgt", to: "r1", label: "OSPF Area 0" },
+      { from: "r1", to: "sw1", label: "Gi0/1 Trunk" },
       { from: "sw1", to: "pc1", label: "Fa0/1" },
       { from: "sw1", to: "pc2", label: "Fa0/5" },
       { from: "sw1", to: "pc3", label: "Fa0/9" },
     ],
     devices: [
       {
-        nodeId: "r1",
-        name: "R1-GW",
-        role: "ROAS Gateway",
-        address: "10.10.10.1 / 20.1 / 30.1",
-        iosConfig: `hostname R1-GW
+        nodeId: "isp",
+        name: "ISP-WAN",
+        role: "Simulated ISP Uplink",
+        address: "203.0.113.1/30",
+        iosConfig: `hostname ISP-WAN
+!
+interface Loopback0
+ description Simulated_Internet_Test_IP
+ ip address 8.8.8.8 255.255.255.255
 !
 interface GigabitEthernet0/0
- description Trunk_to_SW-CORE_Gi0/1
- no ip address
+ description Uplink_to_FGT-EDGE_port1
+ ip address 203.0.113.1 255.255.255.252
+ no shutdown`,
+        showOutput: `ISP-WAN# show ip interface brief
+Interface              IP-Address      OK? Method Status                Protocol
+Loopback0              8.8.8.8         YES manual up                    up
+GigabitEthernet0/0     203.0.113.1     YES manual up                    up
+
+ISP-WAN# ping 203.0.113.2 repeat 3
+Type escape sequence to abort.
+Sending 3, 100-byte ICMP Echos to 203.0.113.2, timeout is 2 seconds:
+!!!
+Success rate is 100 percent (3/3), round-trip min/avg/max = 1/1/2 ms`,
+      },
+      {
+        nodeId: "fgt",
+        name: "FGT-EDGE",
+        role: "FortiGate Edge Firewall (FortiOS)",
+        address: "WAN .113.2 | LAN 10.10.10.2 | DMZ 172.16.10.1",
+        iosConfig: `config system interface
+    edit "port1"
+        set alias "WAN"
+        set ip 203.0.113.2 255.255.255.252
+        set allowaccess ping
+    next
+    edit "port2"
+        set alias "LAN"
+        set ip 10.10.10.2 255.255.255.252
+        set allowaccess ping https ssh
+    next
+    edit "port3"
+        set alias "DMZ"
+        set ip 172.16.10.1 255.255.255.0
+        set allowaccess ping
+    next
+end
+!
+config router static
+    edit 1
+        set dst 0.0.0.0 0.0.0.0
+        set gateway 203.0.113.1
+        set device "port1"
+    next
+end
+!
+config router ospf
+    set router-id 10.10.10.2
+    set default-information-originate enable
+    config area
+        edit 0.0.0.0
+        next
+    end
+    config network
+        edit 1
+            set prefix 10.10.10.0 255.255.255.252
+        next
+    end
+end
+!
+config firewall policy
+    edit 1
+        set name "LAN_to_WAN_Internet"
+        set srcintf "port2"
+        set dstintf "port1"
+        set srcaddr "all"
+        set dstaddr "all"
+        set action accept
+        set service "HTTP" "HTTPS" "DNS" "PING"
+        set nat enable
+    next
+    edit 2
+        set name "Admin_to_DMZ_Web"
+        set srcintf "port2"
+        set dstintf "port3"
+        set srcaddr "VLAN10_Admin"
+        set dstaddr "DMZ_WebServer"
+        set action accept
+        set service "HTTP" "HTTPS" "SSH"
+    next
+end`,
+        showOutput: `FGT-EDGE # get router info ospf neighbor
+OSPF process 0:
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+10.10.10.1        1   Full/DR         00:00:35    10.10.10.1      port2
+
+FGT-EDGE # get router info routing-table all
+S*      0.0.0.0/0 [10/0] via 203.0.113.1, port1
+C       10.10.10.0/30 is directly connected, port2
+C       172.16.10.0/24 is directly connected, port3
+O       192.168.10.0/24 [110/2] via 10.10.10.1, port2
+O       192.168.20.0/24 [110/2] via 10.10.10.1, port2
+O       192.168.30.0/24 [110/2] via 10.10.10.1, port2
+
+FGT-EDGE # diagnose sys session list
+session info: proto=6 state=01 expires=3580 use=4
+hook=pre dir=org act=snat 192.168.20.10:51422->8.8.8.8:443(203.0.113.2:51422)
+policy_id=1 (LAN_to_WAN_Internet)`,
+      },
+      {
+        nodeId: "dmz",
+        name: "DMZ-WEB",
+        role: "Isolated DMZ Web Server",
+        address: "172.16.10.10/24",
+        iosConfig: `Host: DMZ-WEB (Connected to FGT-EDGE port3 [DMZ])
+Security Zone   : DMZ (Isolated from LAN & Guest)
+IPv4 Address    : 172.16.10.10
+Subnet Mask     : 255.255.255.0
+Default Gateway : 172.16.10.1 (FGT-EDGE port3)
+Allowed Inbound : Admin VLAN 10 (HTTP/HTTPS/SSH via Policy 2)`,
+        showOutput: `DMZ-WEB> ipconfig
+IPv4 Address................: 172.16.10.10
+Subnet Mask.................: 255.255.255.0
+Default Gateway.............: 172.16.10.1
+
+DMZ-WEB> ping 192.168.20.10 -n 2
+Request timed out. (Blocked: Implicit Deny DMZ -> LAN)
+Packets: Sent = 2, Received = 0, Lost = 2 (100% loss)`,
+      },
+      {
+        nodeId: "r1",
+        name: "R1-CORE",
+        role: "Core Router (Inter-VLAN + OSPF)",
+        address: "10.10.10.1/30 | V10/20/30 .1",
+        iosConfig: `hostname R1-CORE
+!
+ip access-list extended GUEST_ISOLATION
+ deny   ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255
+ deny   ip 192.168.30.0 0.0.0.255 192.168.20.0 0.0.0.255
+ permit ip 192.168.30.0 0.0.0.255 any
+!
+interface GigabitEthernet0/1
+ description Transit_to_FGT-EDGE_port2
+ ip address 10.10.10.1 255.255.255.252
  no shutdown
 !
 interface GigabitEthernet0/0.10
- description Admin_VLAN_Gateway
+ description Admin_VLAN10_Gateway
  encapsulation dot1Q 10
- ip address 10.10.10.1 255.255.255.0
+ ip address 192.168.10.1 255.255.255.0
 !
 interface GigabitEthernet0/0.20
- description Staff_VLAN_Gateway
+ description Staff_VLAN20_Gateway
  encapsulation dot1Q 20
- ip address 10.10.20.1 255.255.255.0
+ ip address 192.168.20.1 255.255.255.0
 !
 interface GigabitEthernet0/0.30
- description Ops_VLAN_Gateway
+ description Guest_VLAN30_Gateway
  encapsulation dot1Q 30
- ip address 10.10.30.1 255.255.255.0`,
-        showOutput: `R1-GW# show ip interface brief
-Interface              IP-Address      OK? Method Status                Protocol
-GigabitEthernet0/0     unassigned      YES unset  up                    up
-GigabitEthernet0/0.10  10.10.10.1      YES manual up                    up
-GigabitEthernet0/0.20  10.10.20.1      YES manual up                    up
-GigabitEthernet0/0.30  10.10.30.1      YES manual up                    up
+ ip address 192.168.30.1 255.255.255.0
+ ip access-group GUEST_ISOLATION in
+!
+router ospf 1
+ router-id 10.10.10.1
+ passive-interface GigabitEthernet0/0.10
+ passive-interface GigabitEthernet0/0.20
+ passive-interface GigabitEthernet0/0.30
+ network 10.10.10.0 0.0.0.3 area 0
+ network 192.168.10.0 0.0.0.255 area 0
+ network 192.168.20.0 0.0.0.255 area 0
+ network 192.168.30.0 0.0.0.255 area 0`,
+        showOutput: `R1-CORE# show ip ospf neighbor
+Neighbor ID   Pri   State           Dead Time   Address      Interface
+10.10.10.2      1   FULL/BDR        00:00:34    10.10.10.2   GigabitEthernet0/1
 
-R1-GW# show ip route connected
-C    10.10.10.0/24 is directly connected, GigabitEthernet0/0.10
-C    10.10.20.0/24 is directly connected, GigabitEthernet0/0.20
-C    10.10.30.0/24 is directly connected, GigabitEthernet0/0.30`,
+R1-CORE# show ip route ospf
+O*E2  0.0.0.0/0 [110/1] via 10.10.10.2, 00:18:10, GigabitEthernet0/1
+
+R1-CORE# show access-lists GUEST_ISOLATION
+Extended IP access list GUEST_ISOLATION
+    10 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255 (4 matches)
+    20 deny ip 192.168.30.0 0.0.0.255 192.168.20.0 0.0.0.255
+    30 permit ip 192.168.30.0 0.0.0.255 any (16 matches)`,
       },
       {
         nodeId: "sw1",
-        name: "SW-CORE",
-        role: "802.1Q Core Switch",
+        name: "SW-ACC1",
+        role: "Access Switch (802.1Q + Port Security)",
         address: "VLANs 10, 20, 30",
-        iosConfig: `hostname SW-CORE
+        iosConfig: `hostname SW-ACC1
+!
+spanning-tree mode rapid-pvst
 !
 vlan 10
  name ADMIN
 vlan 20
  name STAFF
 vlan 30
- name OPS
+ name GUEST
 vlan 99
  name NATIVE_UNUSED
 !
 interface GigabitEthernet0/1
- description Uplink_to_R1-GW_Gi0/0
+ description Trunk_to_R1-CORE_Gi0/0
  switchport trunk encapsulation dot1q
  switchport mode trunk
  switchport trunk native vlan 99
@@ -289,6 +446,8 @@ interface FastEthernet0/1
  description Admin_Host_Access
  switchport mode access
  switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
  switchport port-security
  switchport port-security maximum 2
  switchport port-security mac-address sticky
@@ -298,101 +457,84 @@ interface FastEthernet0/5
  description Staff_Host_Access
  switchport mode access
  switchport access vlan 20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
  switchport port-security
  switchport port-security maximum 2
  switchport port-security mac-address sticky
- switchport port-security violation restrict
 !
 interface FastEthernet0/9
- description Ops_Host_Access
+ description Guest_Host_Access
  switchport mode access
  switchport access vlan 30
- switchport port-security
- switchport port-security maximum 2
- switchport port-security mac-address sticky
- switchport port-security violation restrict`,
-        showOutput: `SW-CORE# show interfaces trunk
+ spanning-tree portfast
+ spanning-tree bpduguard enable`,
+        showOutput: `SW-ACC1# show interfaces trunk
 Port        Mode         Encapsulation  Status        Native vlan
 Gi0/1       on           802.1q         trunking      99
 
 Port        Vlans allowed on trunk
 Gi0/1       10,20,30
 
-SW-CORE# show vlan brief
-VLAN Name                             Status    Ports
----- -------------------------------- --------- -------------------------------
-10   ADMIN                            active    Fa0/1
-20   STAFF                            active    Fa0/5
-30   OPS                              active    Fa0/9
-99   NATIVE_UNUSED                    active
-
-SW-CORE# show port-security
+SW-ACC1# show port-security
 Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action
 Fa0/1                    2            1                  0         Restrict
-Fa0/5                    2            1                  0         Restrict
-Fa0/9                    2            1                  0         Restrict`,
+Fa0/5                    2            1                  0         Shutdown`,
       },
       {
         nodeId: "pc1",
         name: "Admin (PC1)",
         role: "VLAN 10 Endpoint",
-        address: "10.10.10.10/24",
-        iosConfig: `Host: PC1-ADMIN (Connected to SW-CORE Fa0/1)
+        address: "192.168.10.10/24",
+        iosConfig: `Host: PC1-ADMIN (Connected to SW-ACC1 Fa0/1)
 VLAN Assignment : VLAN 10 (ADMIN)
-IPv4 Address    : 10.10.10.10
+IPv4 Address    : 192.168.10.10
 Subnet Mask     : 255.255.255.0
-Default Gateway : 10.10.10.1 (R1-GW Gi0/0.10)
-MAC Binding     : Sticky learned on Fa0/1`,
-        showOutput: `PC1-ADMIN> ipconfig
-IPv4 Address................: 10.10.10.10
-Subnet Mask.................: 255.255.255.0
-Default Gateway.............: 10.10.10.1
+Default Gateway : 192.168.10.1 (R1-CORE Gi0/0.10)
+Access Scope    : WAN Internet (NAT) + DMZ Admin`,
+        showOutput: `PC1-ADMIN> ping 172.16.10.10 -n 2
+Reply from 172.16.10.10: bytes=32 time=2ms TTL=126
+Reply from 172.16.10.10: bytes=32 time=1ms TTL=126
+Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)
 
-PC1-ADMIN> ping 10.10.20.10 -n 2
-Reply from 10.10.20.10: bytes=32 time<1ms TTL=127
-Reply from 10.10.20.10: bytes=32 time<1ms TTL=127
+PC1-ADMIN> ping 8.8.8.8 -n 2
+Reply from 8.8.8.8: bytes=32 time=3ms TTL=125
 Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
       },
       {
         nodeId: "pc2",
         name: "Staff (PC2)",
         role: "VLAN 20 Endpoint",
-        address: "10.10.20.10/24",
-        iosConfig: `Host: PC2-STAFF (Connected to SW-CORE Fa0/5)
+        address: "192.168.20.10/24",
+        iosConfig: `Host: PC2-STAFF (Connected to SW-ACC1 Fa0/5)
 VLAN Assignment : VLAN 20 (STAFF)
-IPv4 Address    : 10.10.20.10
+IPv4 Address    : 192.168.20.10
 Subnet Mask     : 255.255.255.0
-Default Gateway : 10.10.20.1 (R1-GW Gi0/0.20)
-MAC Binding     : Sticky learned on Fa0/5`,
-        showOutput: `PC2-STAFF> ipconfig
-IPv4 Address................: 10.10.20.10
-Subnet Mask.................: 255.255.255.0
-Default Gateway.............: 10.10.20.1
-
-PC2-STAFF> tracert 10.10.30.10
-  1    <1 ms    <1 ms    10.10.20.1
-  2     1 ms     1 ms    10.10.30.10
+Default Gateway : 192.168.20.1 (R1-CORE Gi0/0.20)
+Access Scope    : WAN Internet via FortiGate SNAT`,
+        showOutput: `PC2-STAFF> tracert 8.8.8.8
+  1    <1 ms    <1 ms    192.168.20.1     (R1-CORE)
+  2     1 ms     1 ms    10.10.10.2       (FGT-EDGE LAN)
+  3     2 ms     2 ms    203.0.113.1      (ISP-WAN)
+  4     3 ms     2 ms    8.8.8.8
 Trace complete.`,
       },
       {
         nodeId: "pc3",
-        name: "Ops (PC3)",
+        name: "Guest (PC3)",
         role: "VLAN 30 Endpoint",
-        address: "10.10.30.10/24",
-        iosConfig: `Host: PC3-OPS (Connected to SW-CORE Fa0/9)
-VLAN Assignment : VLAN 30 (OPS)
-IPv4 Address    : 10.10.30.10
+        address: "192.168.30.10/24",
+        iosConfig: `Host: PC3-GUEST (Connected to SW-ACC1 Fa0/9)
+VLAN Assignment : VLAN 30 (GUEST)
+IPv4 Address    : 192.168.30.10
 Subnet Mask     : 255.255.255.0
-Default Gateway : 10.10.30.1 (R1-GW Gi0/0.30)
-MAC Binding     : Sticky learned on Fa0/9`,
-        showOutput: `PC3-OPS> ipconfig
-IPv4 Address................: 10.10.30.10
-Subnet Mask.................: 255.255.255.0
-Default Gateway.............: 10.10.30.1
+Default Gateway : 192.168.30.1 (R1-CORE Gi0/0.30)
+ACL Policy      : Isolated from VLAN 10 & VLAN 20`,
+        showOutput: `PC3-GUEST> ping 192.168.10.10 -n 2
+Reply from 192.168.30.1: Destination host unreachable. (ACL Blocked)
 
-PC3-OPS> ping 10.10.10.10 -n 2
-Reply from 10.10.10.10: bytes=32 time<1ms TTL=127
-Reply from 10.10.10.10: bytes=32 time<1ms TTL=127
+PC3-GUEST> ping 8.8.8.8 -n 2
+Reply from 8.8.8.8: bytes=32 time=3ms TTL=125
 Packets: Sent = 2, Received = 2, Lost = 0 (0% loss)`,
       },
     ],

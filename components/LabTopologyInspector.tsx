@@ -68,7 +68,7 @@ export function LabTopologyInspector() {
             strokeWidth={1.75}
           />
           <span className="truncate font-mono text-white">
-            cisco-ios-lab-inspector
+            network-lab-inspector
           </span>
           <span className="text-[#625b9a]">/</span>
           <span className="shrink-0 font-mono text-[11px] text-[var(--accent-gold)]">
@@ -130,8 +130,9 @@ export function LabTopologyInspector() {
 
             <div className="relative overflow-hidden rounded-xl border border-[var(--lab-border)] bg-[#09071c]">
               <svg
-                viewBox="0 0 420 245"
-                className="aspect-[420/245] w-full select-none"
+                viewBox={`0 0 420 ${project.viewBoxHeight ?? 245}`}
+                style={{ aspectRatio: `420 / ${project.viewBoxHeight ?? 245}` }}
+                className="w-full select-none"
                 role="img"
                 aria-label={`Interactive network topology schematic for ${project.title}. Click any device to filter its configuration and output.`}
               >
@@ -151,7 +152,11 @@ export function LabTopologyInspector() {
                     />
                   </pattern>
                 </defs>
-                <rect width="420" height="245" fill="url(#lab-grid)" />
+                <rect
+                  width="420"
+                  height={project.viewBoxHeight ?? 245}
+                  fill="url(#lab-grid)"
+                />
 
                 {/* Topology Links */}
                 {project.links.map((link) => {
@@ -202,11 +207,15 @@ export function LabTopologyInspector() {
                 {/* Clickable Topology Nodes */}
                 {project.nodes.map((node) => {
                   const strokeColor =
-                    node.kind === "router"
-                      ? "#38bdf8"
-                      : node.kind === "switch"
-                        ? "#8886ff"
-                        : "#facc15";
+                    node.kind === "firewall"
+                      ? "#fb7185"
+                      : node.kind === "router"
+                        ? "#38bdf8"
+                        : node.kind === "switch"
+                          ? "#8886ff"
+                          : node.kind === "isp"
+                            ? "#94a3b8"
+                            : "#facc15";
                   const isNodeSelected = selectedDeviceId === node.id;
 
                   return (
@@ -374,7 +383,7 @@ export function LabTopologyInspector() {
                     : "text-[var(--lab-muted)] hover:text-white"
                 }`}
               >
-                IOS config
+                device config
               </button>
             </div>
 

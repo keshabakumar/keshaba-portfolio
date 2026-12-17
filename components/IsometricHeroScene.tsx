@@ -283,7 +283,7 @@ export function IsometricHeroScene() {
             fontWeight="700"
             fontFamily="var(--font-open-sans), sans-serif"
           >
-            VLANs
+            VLANs + FGT
           </text>
 
           {/* Item 2: White Pill */}

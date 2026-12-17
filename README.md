@@ -4,8 +4,11 @@ Clean, responsive Next.js App Router portfolio tailored for **Keshaba Kumar Maha
 
 ## Highlights
 
-- **Interactive Cisco IOS Lab Inspector:** Inspect topology schematics, running IOS configurations, and `show` verification outputs across 3 practical labs (Campus VLAN Segmentation & ROAS, Multi-Area OSPF & EIGRP, and HSRP & LACP EtherChannel).
-- **Training & Certification Track:** Reflects current training status (`CCNA (200-301) — Trained`, `CCNP (R&S & Advanced Routing) — Trained`, `Firewalls, SD-WAN & Network Automation — Pursuing`).
+- **Interactive Network Lab Inspector:** Inspect topology schematics, running Cisco IOS / FortiOS configurations, and verification outputs across 3 practical labs (Full Edge Switching + OSPF + FortiGate, Multi-Area OSPF & EIGRP, and HSRP & LACP EtherChannel).
+- **Standalone Topology Diagram:** [enterprise-campus-topology.svg](./public/enterprise-campus-topology.svg) / [enterprise-campus-topology.png](./public/enterprise-campus-topology.png)
+
+![Enterprise Campus Network Topology](./public/enterprise-campus-topology.svg)
+- **Training & Certification Track:** Reflects current training status (`CCNA (200-301) — Trained`, `CCNP (Routing & Switching) — Trained`, `Fortinet NSE 4 – FortiOS Administrator — Foundational`).
 - **Internship & Competencies:** Details the 3-month Network Security Engineer Internship at Ollasoftware (Victor Chasex Pvt. Ltd.) alongside protocol competencies and education (`CGPA: 7.8 / 10`).
 - **Direct Resume Download:** Serves the official fresher resume PDF at `/Keshaba_Kumar_Maharana_Resume.pdf`.
 
